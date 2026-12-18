@@ -82,7 +82,8 @@ Node APIs, and it must be safe to evaluate twice (the loader may re-run it).
 
 - Node `>=22`, ESM only; one runtime dependency is allowed: `@deepseek-ai/schemastery` (for `Config`).
   Do not add another runtime dependency without updating `package.json`, the lockfile and this line.
-- `engines.dsh` stays `>=0.2.0-rc.2 <0.3.0-0` unless the user explicitly widens it.
+- `engines.dsh` is `^0.3.0-rc.4` (explicitly widened by the user on 2026-12-18 for DSH 0.3.0-rc.4);
+  change it only when the user explicitly asks.
 - Every HTTP route is `kind: 'exact'`, method-checked, and answers JSON through `features/util.js`.
   Adding a route means updating `INVENTORY.md` and a suite.
 - Browser state is fetched from the host. Do not duplicate data between host and client; serve it

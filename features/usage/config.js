@@ -142,10 +142,15 @@ export function normalizeConfig(raw) {
 export function applyConfig(config, patch) {
   const rejected = []
   if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return ['body']
-  if (Object.hasOwn(patch, 'enabled')) config.enabled = patch.enabled === true
-  if (Object.hasOwn(patch, 'showTokens')) config.showTokens = patch.showTokens === true
-  if (Object.hasOwn(patch, 'hideCostMeter')) config.hideCostMeter = patch.hideCostMeter === true
-  if (Object.hasOwn(patch, 'showAmounts')) config.showAmounts = patch.showAmounts === true
+  const boolean = (key, target, name = key) => {
+    if (!Object.hasOwn(target, key)) return
+    if (typeof target[key] === 'boolean') config[key] = target[key]
+    else rejected.push(name)
+  }
+  boolean('enabled', patch)
+  boolean('showTokens', patch)
+  boolean('hideCostMeter', patch)
+  boolean('showAmounts', patch)
   if (Object.hasOwn(patch, 'balanceWarnBelow')) {
     const value = Number(patch.balanceWarnBelow)
     if (Number.isFinite(value) && value >= 0 && value <= 1e6) config.balanceWarnBelow = value
@@ -157,7 +162,10 @@ export function applyConfig(config, patch) {
       if (Number.isFinite(value) && value >= 1 && value <= 20) config.peak.multiplier = value
       else rejected.push('peak.multiplier')
     }
-    if (Object.hasOwn(patch.peak, 'weekendsOffPeak')) config.peak.weekendsOffPeak = patch.peak.weekendsOffPeak === true
+    if (Object.hasOwn(patch.peak, 'weekendsOffPeak')) {
+      if (typeof patch.peak.weekendsOffPeak === 'boolean') config.peak.weekendsOffPeak = patch.peak.weekendsOffPeak
+      else rejected.push('peak.weekendsOffPeak')
+    }
     if (Object.hasOwn(patch.peak, 'windows')) {
       const windows = windowList(patch.peak.windows, null)
       if (windows === null) rejected.push('peak.windows')

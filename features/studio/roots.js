@@ -68,7 +68,9 @@ export function decodeWorkspaceName(name) {
       return walk(windows ? 1 : 0, windows ? tokens[0] : '/')
     }
     for (let take = Math.min(4, tokens.length - index); take >= 1; take -= 1) {
-      const next = join(current, tokens.slice(index, index + take).map(decodeToken).join('-'))
+      const part = tokens.slice(index, index + take).map(decodeToken).join('-')
+      if (part === '.' || part === '..' || /[\\/\0]/.test(part)) continue
+      const next = join(current, part)
       if (!existsSync(next)) continue
       const found = walk(index + take, next)
       if (found !== null) return found

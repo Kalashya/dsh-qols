@@ -6,6 +6,60 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Compatibility with DeepSeek Harness 0.3.0
+
+- **Widened `engines.dsh` to `^0.3.0-rc.4`** — the plugin now loads in DSH 0.3.0-rc.4 instead of
+  being rejected as `incompatible-version`. No host or client API changes were needed.
+
+### Prompt Studio redesign
+
+- **Navigation and dialog** — the studio dialog is wider (`min(1120px, 100vw - 48px)`) with a
+  header mark, title and lead, and a vertical tab rail (Skills, Commands, Rules, Agents, Global
+  AGENTS.md) showing an icon, label and one-line hint for each section. On narrow windows the rail
+  becomes a compact two-column tab grid. Tabs support arrow/Home/End keyboard navigation.
+- **Per-tab workspace** — each tab has its own title, description, item count and toolbar with a wide
+  search field, **Create via chat** and the primary **New** action. Lists, forms, previews and the
+  AGENTS.md editor share one card, typography and spacing scale; forms use a two-column grid with
+  labeled sections, clear Cancel/Save placement and full-width textareas. Loading skeletons, empty
+  states and no-match states are explicit.
+- **Draft safety** — switching tabs no longer discards an unsaved skill, command, rule or agent draft;
+  the Global AGENTS.md editor keeps its unsaved text across tab switches.
+
+### Reliability and hardening
+
+- **Atomic writes everywhere** — settings, usage ledger, journals, skills, rules, commands, agent
+  presets and the global AGENTS.md are written through a shared `writeAtomic` helper (unique temp
+  file, fsync, rename). Failed settings writes now fail with HTTP 500 and leave the live route
+  unchanged; storage paths are no longer fixed `.tmp` names that collide under concurrent saves.
+- **Registration health** — route registration failures are recorded and rethrown instead of being
+  swallowed; `resetRegistrations()` runs on plugin reload so diagnostics cannot report stale `ok`.
+- **Input robustness** — JSON bodies must be objects (arrays/null rejected), oversized bodies are
+  drained and answered with 400 instead of a socket reset, and error codes map to correct HTTP
+  statuses. Usage configuration rejects non-boolean switches instead of coercing them.
+- **Ledger validation** — malformed usage rows (bad timestamps, non-numeric costs, arrays) are dropped
+  on load and cannot crash totals or rotation.
+- **Auto provider lifecycle** — adapter registration is disposed on unload, late async settles cannot
+  register after teardown, and an already-registered adapter is reported as a failure instead of
+  silently reusing a stale instance.
+- **Studio path safety** — decoded workspace-name segments containing separators or `.`/`..` are
+  rejected; agent preset ids on GET/DELETE are validated.
+- **Packaging checks** — `scripts/verify.mjs` now syntax-checks every plugin `.js`/`.mjs` file, and the
+  README documents live agent CRUD, storage files, and the actual network/pnpm behavior.
+
+### Prompt Studio creates expert agents
+
+- **Live agent creation** — the **Agents** tab now creates, edits and deletes agent presets instead of
+  only generating a patch snippet. A new expert form takes an id, name, description, order, a persona
+  (expert instructions) and a curated set of capabilities (files, search, shell, web, tasks, ask-user,
+  time, project instructions, compaction), plus optional extra packages. Saving registers the preset
+  immediately through `agentPresets.register`, so it is selectable in new sessions without a restart.
+- **Stored by the plugin, never the profile** — definitions live in
+  `<DSH_HOME>/storages/qols/studio/agents.json` (atomic writes, corrupt-file quarantine). The profile
+  `cordis.patch.yml` is never rewritten; stored agents re-register on plugin load.
+- **Roster management** — studio-managed rows carry a `studio` badge with Edit/Delete (inline confirm);
+  every row can show its composition and copy it as YAML. `GET/POST/DELETE /api/dsh-qols/studio/agents`
+  back the tab; the snippet builder remains as an export affordance.
+
 ## [1.0.0] - 2026-11-10
 
 ### Liked plugins credits its authors

@@ -20,13 +20,11 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  renameSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { dshHome, messageOf } from '../util.js'
+import { dshHome, messageOf, writeAtomic } from '../util.js'
 import { workspaceProjectDir } from './roots.js'
 
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -238,9 +236,7 @@ export function writeRule(roots, input, log = () => {}) {
   const file = targetFile(root, rule.name)
   try {
     mkdirSync(root.dir, { recursive: true })
-    const temporary = `${file}.${process.pid}.tmp`
-    writeFileSync(temporary, serializeRule(rule), 'utf8')
-    renameSync(temporary, file)
+    writeAtomic(file, serializeRule(rule))
   } catch (error) {
     log(`[qols] studio could not write ${file}: ${messageOf(error)}`)
     throw error

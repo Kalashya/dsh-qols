@@ -1,7 +1,7 @@
 import Schema from '@deepseek-ai/schemastery'
 
 import { features } from './features/index.js'
-import { recordRegistration } from './features/health.js'
+import { recordRegistration, resetRegistrations } from './features/health.js'
 
 export const name = 'qols'
 
@@ -23,6 +23,7 @@ export const Config = Schema.object({
 export function apply(ctx, config) {
   console.log('[qols] loaded')
   const runtime = { updatesEnabled: config?.updates?.enabled !== false }
+  resetRegistrations()
   for (const feature of features) {
     try {
       feature.register(ctx, runtime)

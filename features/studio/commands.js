@@ -14,10 +14,10 @@
  * - `say` — return a fixed line to the composer.
  */
 
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 
-import { messageOf, readOwnJson } from '../util.js'
+import { messageOf, readOwnJson, writeAtomic } from '../util.js'
 
 export const COMMANDS_VERSION = 1
 
@@ -90,10 +90,7 @@ export function readCommands(file, log = () => {}) {
 /** Atomic write of the whole registry. */
 export function writeCommands(file, commands) {
   const body = JSON.stringify({ version: COMMANDS_VERSION, commands }, null, 2)
-  mkdirSync(dirname(file), { recursive: true })
-  const temp = `${file}.tmp`
-  writeFileSync(temp, `${body}\n`, 'utf8')
-  renameSync(temp, file)
+  writeAtomic(file, `${body}\n`)
 }
 
 /**

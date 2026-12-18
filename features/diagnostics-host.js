@@ -52,6 +52,7 @@ export const feature = {
       }), 'qols: diagnostics')
     } catch (error) {
       console.log(`[qols] could not register ${ROUTE}: ${messageOf(error)}`)
+      throw error
     }
   },
 }

@@ -9,12 +9,13 @@
  * reads do not touch the disk on every poll.
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { dshHome } from '../util.js'
+import { dshHome, writeAtomic } from '../util.js'
 
 const BUCKETS = ['input', 'output', 'cacheRead', 'cacheWrite', 'reasoning']
+const MAX_TIME = 8.64e15
 
 function safeParse(line) {
   try {
@@ -28,6 +29,37 @@ function safeParse(line) {
 function number(value) {
   const parsed = Number(value)
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+}
+
+function timestamp(value) {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(parsed) && Math.abs(parsed) <= MAX_TIME ? parsed : null
+}
+
+/** Coerce one persisted line into the exact record shape, or drop it. */
+function storedEntry(raw) {
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null
+  const at = timestamp(raw.at)
+  if (at === null) return null
+  const currency = typeof raw.currency === 'string' && raw.currency.trim() !== '' ? raw.currency.trim().toUpperCase() : undefined
+  return {
+    at,
+    day: typeof raw.day === 'string' && raw.day.trim() !== '' ? raw.day : dayKey(at),
+    currency,
+    session: typeof raw.session === 'string' ? raw.session : 'unknown',
+    turn: number(raw.turn),
+    turnSource: raw.turnSource === 'session' ? 'session' : 'heuristic',
+    provider: typeof raw.provider === 'string' ? raw.provider : '',
+    model: typeof raw.model === 'string' ? raw.model : '',
+    input: number(raw.input),
+    output: number(raw.output),
+    cacheRead: number(raw.cacheRead),
+    cacheWrite: number(raw.cacheWrite),
+    reasoning: number(raw.reasoning),
+    cost: Number.isFinite(raw.cost) && raw.cost >= 0 ? raw.cost : 0,
+    priced: raw.priced !== false,
+    estimated: raw.estimated === true,
+  }
 }
 
 /** Local calendar day of an instant, e.g. `2026-10-29`. */
@@ -56,8 +88,8 @@ export class UsageLedger {
       if (!existsSync(this.file)) return
       const lines = readFileSync(this.file, 'utf8').split('\n').filter((line) => line.trim())
       for (const line of lines.slice(-this.limit)) {
-        const entry = safeParse(line)
-        if (entry !== undefined) this.entries.push(entry)
+        const entry = storedEntry(safeParse(line))
+        if (entry !== null) this.entries.push(entry)
       }
     } catch (error) {
       this.log(`[qols-usage] ledger ignored (${this.file}): ${error instanceof Error ? error.message : String(error)}`)
@@ -67,8 +99,8 @@ export class UsageLedger {
   /** Persist one call and keep it in memory. Never throws into a model call. */
   append(record) {
     const entry = {
-      at: number(record.at),
-      day: typeof record.day === 'string' ? record.day : dayKey(record.at),
+      at: timestamp(record.at) ?? Date.now(),
+      day: typeof record.day === 'string' ? record.day : dayKey(timestamp(record.at) ?? Date.now()),
       currency: this.currency,
       session: typeof record.session === 'string' ? record.session : 'unknown',
       turn: number(record.turn),
@@ -103,7 +135,7 @@ export class UsageLedger {
   #rotate() {
     try {
       const lines = this.entries.slice(-this.limit).map((entry) => JSON.stringify(entry))
-      writeFileSync(this.file, lines.length > 0 ? `${lines.join('\n')}\n` : '', 'utf8')
+      writeAtomic(this.file, lines.length > 0 ? `${lines.join('\n')}\n` : '')
       this.entries = this.entries.slice(-this.limit)
     } catch {
       // Rotation is best effort; the in-memory ledger keeps working.
@@ -125,16 +157,16 @@ export class UsageLedger {
       // costs are yuan, so adding them to dollar totals would overstate Today.
       if (entry.currency !== this.currency) continue
       calls += 1
-      cost += entry.cost
+      cost += number(entry.cost)
       if (entry.priced === false) unpriced += 1
       if (entry.estimated === true) estimated += 1
-      lastAt = Math.max(lastAt, entry.at)
+      lastAt = Math.max(lastAt, timestamp(entry.at) ?? 0)
       for (const key of BUCKETS) tokens[key] += number(entry[key])
       tokens.total += BUCKETS.reduce((sum, key) => sum + number(entry[key]), 0)
       const id = entry.model || 'unknown'
       const row = models.get(id) ?? { model: id, calls: 0, cost: 0, tokens: 0 }
       row.calls += 1
-      row.cost += entry.cost
+      row.cost += number(entry.cost)
       row.tokens += BUCKETS.reduce((sum, key) => sum + number(entry[key]), 0)
       models.set(id, row)
     }
@@ -170,7 +202,7 @@ export class UsageLedger {
       if (entry.session !== session || number(entry.turn) !== wanted) continue
       if (entry.turnSource !== 'session' || entry.currency !== this.currency) continue
       calls += 1
-      cost += entry.cost
+      cost += number(entry.cost)
       const callTokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, total: 0 }
       for (const key of BUCKETS) {
         tokens[key] += number(entry[key])
@@ -178,7 +210,7 @@ export class UsageLedger {
         callTokens.total += number(entry[key])
       }
       tokens.total += callTokens.total
-      recent.push({ at: new Date(entry.at).toISOString(), model: entry.model, cost: entry.cost, tokens: callTokens })
+      recent.push({ at: new Date(timestamp(entry.at)).toISOString(), model: entry.model, cost: number(entry.cost), tokens: callTokens })
     }
     return { session, turn: wanted, calls, cost, tokens, recent: recent.slice(-20) }
   }

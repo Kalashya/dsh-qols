@@ -14,7 +14,7 @@ per-turn cost line and the Settings → QoLs page.
 
 ## Requirements
 
-- DeepSeek Harness `>=0.2.0-rc.2 <0.3.0-0`.
+- DeepSeek Harness `^0.3.0-rc.4`.
 - Node.js 22+ only if you run the test suites from source.
 - At least one connected `deepseek-*` model. With only `deepseek-official`, Auto still works through
   the `deepseek-flash` / `high` fallback.
@@ -91,13 +91,13 @@ above the app frame; the conversation stays mounted behind it. Escape or the clo
 | Skills | `SKILL.md` bundles under the project's `.dsh/skills` and `.agents/skills`, plus `<DSH_HOME>/skills` and `~/.agents/skills` |
 | Commands | the slash-command registry in `storages/qols/studio/commands.json` |
 | Rules | always-apply markdown rules in `<DSH_HOME>/rules` and the project's `.dsh/rules` |
-| Agents | reads DSH agent presets; produces a validated YAML row to paste into the profile |
+| Agents | lists DSH agent presets, creates and edits managed expert agents live (stored in `storages/qols/studio/agents.json`), and copies a preset as a validated YAML snippet |
 | Global AGENTS.md | `<DSH_HOME>/AGENTS.md`, with reload/save and a byte counter |
 
 The `.agents` roots are read-only because DSH owns them. Prompt Studio writes only inside the skill
-and rule roots, the global `AGENTS.md` and the command registry; names are validated as kebab-case, so
-`../` cannot escape a root. A saved skill or rule applies to the next session (or after a restart),
-not to the open conversation.
+and rule roots, the global `AGENTS.md`, and the plugin's own storage under `storages/qols/studio`;
+names are validated as kebab-case, so `../` cannot escape a root. Saved skills, rules and managed
+agents apply to the next session (or the agent roster refreshes live), not to the open conversation.
 
 ## Diagnostics
 
@@ -112,7 +112,9 @@ prompts or message text.
 installed state, version, repository link and Install / Update / Remove controls. The list seeds
 **billion-context**, **Better Sidebar** and **DSH Market**; the market row is marked **Core** because
 this page uses its routes. These plugins are not built by the QoLs author — all credit belongs to
-their authors. Changes go through `dshmarket`'s host routes and ask for a DSH restart.
+their authors. Install/update/remove for third-party rows go through `dshmarket`'s host routes; the
+Core row's update runs `pnpm` in the current profile through `POST /api/dsh-qols/liked/update-core`.
+Both ask for a DSH restart.
 
 ## Configuration
 
@@ -136,10 +138,16 @@ Use it when the profile is managed outside DSH.
 |---|---|
 | Auto decision journal | `storages/qols/auto/log.jsonl` |
 | Judge model choice | `storages/qols/auto/settings.json` |
+| Usage settings | `storages/qols/usage/settings.json` |
+| Usage ledger | `storages/qols/usage/ledger.jsonl` |
+| Studio commands | `storages/qols/studio/commands.json` |
+| Studio managed agents | `storages/qols/studio/agents.json` |
 
-`storages/` is inside your DSH home, usually `~/.dsh`. QoLs sends nothing anywhere except the model
-calls the harness would make anyway. The journal stores a SHA-256 prefix of the task, never its text.
-The plugin bundles no third-party brand artwork; `icon.svg` is its own mark.
+`storages/` is inside your DSH home, usually `~/.dsh`. QoLs adds no telemetry or external network
+requests of its own: its routes are local, and the only outbound traffic is the harness model call
+used by Auto's judge (the task text goes to the selected judge model) plus `pnpm` when you run the
+Core update. The journal stores a SHA-256 prefix of the task, never its text. The plugin bundles no
+third-party brand artwork; `icon.svg` is its own mark.
 
 ## Development
 
@@ -147,7 +155,7 @@ The plugin bundles no third-party brand artwork; `icon.svg` is its own mark.
 git clone https://github.com/Kalashya/dsh-qols
 cd dsh-qols
 npm ci            # one runtime dependency: @deepseek-ai/schemastery
-npm run verify    # bundle checks + 17 headless suites + pack check
+npm run verify    # bundle checks + all headless suites + pack check
 npm test          # suites only
 ```
 

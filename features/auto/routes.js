@@ -67,6 +67,7 @@ export function registerRoutes(ctx, deps) {
       ctx.effect(() => ctx.webServer.register({ kind: 'exact', path, handler }), `qols: auto ${path}`)
     } catch (error) {
       log(`[qols-auto] could not register ${path}: ${messageOf(error)}`)
+      throw error
     }
   }
 
@@ -133,7 +134,8 @@ export function registerRoutes(ctx, deps) {
       log(`[qols-auto] classifier switched to ${config.classifier.provider}/${config.classifier.model}${effort}`)
       json(res, 200, configPayload({ config, settings }))
     } catch (error) {
-      json(res, 400, { ok: false, error: messageOf(error) })
+      const status = error?.code === 'WRITE_FAILED' ? 500 : 400
+      json(res, status, { ok: false, error: messageOf(error) })
     }
   })
 

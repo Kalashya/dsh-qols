@@ -13,9 +13,9 @@
  */
 
 import { existsSync, statSync } from 'node:fs'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import { dshHome, messageOf } from '../util.js'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { dshHome, messageOf, writeAtomic } from '../util.js'
 
 /** Beyond this the editor stops being an editor and becomes a payload. */
 export const MAX_INSTRUCTION = 256 * 1024
@@ -81,10 +81,7 @@ export async function writeInstruction(text) {
   }
   const file = instructionPath()
   try {
-    await mkdir(dirname(file), { recursive: true })
-    const temporary = `${file}.tmp-${process.pid}-${Date.now()}`
-    await writeFile(temporary, value, 'utf8')
-    await rename(temporary, file)
+    writeAtomic(file, value)
   } catch (error) {
     if (error?.code === 'EACCES' || error?.code === 'EPERM' || error?.code === 'EROFS') {
       const denied = new Error(`cannot write ${file}: ${messageOf(error)}`)

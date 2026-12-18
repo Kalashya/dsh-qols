@@ -29,6 +29,7 @@ export const feature = {
       }), 'qols: catalog')
     } catch (error) {
       console.log(`[qols] could not register ${ROUTE}: ${messageOf(error)}`)
+      throw error
     }
   },
 }

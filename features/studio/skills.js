@@ -15,13 +15,11 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  renameSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from 'node:fs'
 import { join } from 'node:path'
-import { messageOf } from '../util.js'
+import { messageOf, writeAtomic } from '../util.js'
 import { ROOT_IDS } from './roots.js'
 
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -286,9 +284,7 @@ export function writeSkill(roots, input, log = () => {}) {
   const target = fileOf(root, skill.name)
   try {
     mkdirSync(target.dir ?? root.dir, { recursive: true })
-    const temporary = `${target.file}.${process.pid}.tmp`
-    writeFileSync(temporary, serializeSkill(skill), 'utf8')
-    renameSync(temporary, target.file)
+    writeAtomic(target.file, serializeSkill(skill))
   } catch (error) {
     log(`[qols] studio could not write ${target.file}: ${messageOf(error)}`)
     throw error

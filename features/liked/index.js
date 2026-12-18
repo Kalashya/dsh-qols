@@ -159,6 +159,7 @@ export function registerRoutes(ctx, overrides = {}) {
   } catch (error) {
     routeReady = false
     console.log(`[qols] could not register ${UPDATE_CORE}: ${messageOf(error)}`)
+    throw error
   }
 }
 

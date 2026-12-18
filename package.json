@@ -59,7 +59,7 @@
     "market:index": "node scripts/build-index.mjs"
   },
   "engines": {
-    "dsh": ">=0.2.0-rc.2 <0.3.0-0",
+    "dsh": "^0.3.0-rc.4",
     "node": ">=22"
   },
   "publishConfig": {

@@ -9,11 +9,11 @@
  * it grows past twice the configured line budget).
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
-import { dshHome } from '../util.js'
+import { dshHome, writeAtomic } from '../util.js'
 
 /** Short, stable fingerprint of the task text. Never the text itself. */
 export function taskHash(text) {
@@ -73,7 +73,7 @@ export class AutoJournal {
     try {
       const raw = readFileSync(this.file, 'utf8')
       const lines = raw.split('\n').filter((line) => line.trim()).slice(-this.lineLimit)
-      writeFileSync(this.file, lines.length > 0 ? `${lines.join('\n')}\n` : '', 'utf8')
+      writeAtomic(this.file, lines.length > 0 ? `${lines.join('\n')}\n` : '')
       this.#lines = lines.length
     } catch {
       // Rotation is best effort.

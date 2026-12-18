@@ -151,7 +151,9 @@ export function registerRoutes(ctx, deps) {
           }
           json(res, 200, { ok: true, config: publicConfig(config) })
         } catch (error) {
-          json(res, 400, { ok: false, error: messageOf(error) })
+          const status = error?.code === 'WRITE_FAILED' ? 500
+            : error?.code === 'BODY_TOO_LARGE' || error?.code === 'BODY_INVALID' ? 400 : 500
+          json(res, status, { ok: false, error: messageOf(error) })
         }
       },
     },
@@ -178,6 +180,7 @@ export function registerRoutes(ctx, deps) {
       }), `qols: usage ${route.path}`)
     } catch (error) {
       log(`[qols] could not register ${route.path}: ${messageOf(error)}`)
+      throw error
     }
   }
 }

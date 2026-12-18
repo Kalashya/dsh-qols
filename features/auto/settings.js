@@ -10,10 +10,10 @@
  * values are written into that object in place — never replace it.
  */
 
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { messageOf, readOwnJson } from '../util.js'
+import { messageOf, readOwnJson, writeAtomic } from '../util.js'
 import { AUTO_PROVIDER } from './config.js'
 
 export const SETTINGS_VERSION = 1
@@ -83,6 +83,10 @@ export class AutoSettings {
     const info = await llm.resolveModelInfo(next.provider, next.model)
     const effort = judgeEffort(info)
 
+    // Persist before mutating the live route so a failed disk write leaves the
+    // running classifier exactly as it was.
+    if (options?.persist === true) this.write({ provider: next.provider, model: next.model, effort: effort ?? null })
+
     this.config.classifier.provider = next.provider
     this.config.classifier.model = next.model
     if (effort === undefined) delete this.config.classifier.effort
@@ -90,7 +94,6 @@ export class AutoSettings {
     this.persisted = { provider: next.provider, model: next.model }
     this.source = 'settings'
 
-    if (options?.persist === true) this.write({ provider: next.provider, model: next.model, effort: effort ?? null })
     return { applied: true, effort }
   }
 
@@ -111,10 +114,12 @@ export class AutoSettings {
   write(route) {
     const body = JSON.stringify({ version: SETTINGS_VERSION, classifier: route }, null, 2)
     try {
-      mkdirSync(this.dir, { recursive: true })
-      writeFileSync(this.file, `${body}\n`, 'utf8')
+      writeAtomic(this.file, `${body}\n`)
     } catch (error) {
       this.log(`[qols-auto] could not write ${this.file}: ${messageOf(error)}`)
+      const failure = new Error(`could not write ${this.file}: ${messageOf(error)}`)
+      failure.code = 'WRITE_FAILED'
+      throw failure
     }
   }
 }

@@ -9,7 +9,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,20 +36,19 @@ run('bundle check', process.execPath, [join(root, 'scripts', 'bundle-check.mjs')
 
 step('host syntax')
 {
-  const hostFiles = [
-    'index.js',
-    'features/index.js',
-    'features/health.js',
-    'features/util.js',
-    'features/catalog.js',
-    'features/diagnostics-host.js',
-    'features/auto/index.js',
-    'features/liked/index.js',
-    'features/studio/index.js',
-    'features/usage/index.js',
-    'scripts/bundle-check.mjs',
-    'scripts/verify.mjs',
-  ]
+  const skip = new Set(['node_modules', '.tmp', '.dsh', '.git'])
+  const hostFiles = []
+  const walk = (dir, prefix) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (!skip.has(entry.name)) walk(join(dir, entry.name), `${prefix}${entry.name}/`)
+      } else if (entry.isFile() && /\.(?:js|mjs)$/.test(entry.name)) {
+        hostFiles.push(`${prefix}${entry.name}`)
+      }
+    }
+  }
+  walk(root, '')
+  hostFiles.sort()
   let checked = 0
   for (const file of hostFiles) {
     const result = spawnSync(process.execPath, ['--check', join(root, file)], { cwd: root, stdio: 'pipe' })
@@ -110,7 +109,7 @@ if (packReport !== undefined) {
   }
   if (shipped.size < 40) failures.push(`npm pack ships only ${shipped.size} files: the tarball looks truncated`)
   console.log(`${shipped.size} files, ${(packReport.size / 1024).toFixed(1)} kB packed, ${(packReport.unpackedSize / 1024).toFixed(1)} kB unpacked`)
-  if (!shipped.has('README.md')) console.log('note: README.md is not shipped (tracked for the delivery increment)')
+  if (!shipped.has('README.md')) console.log('note: README.md is not shipped')
 }
 
 /* ---- report ------------------------------------------------------------- */

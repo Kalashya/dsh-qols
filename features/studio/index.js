@@ -9,9 +9,11 @@
  *   state, `POST` creates or updates one, `DELETE` removes one;
  * - `/studio/rules` — `GET` lists rule files plus the exact prompt text they
  *   produce, `POST` creates or updates one, `DELETE` removes one;
- * - `/studio/agents` — `GET` lists the agent presets DSH composed (and, with
- *   `?preset=<id>`, one preset's YAML composition), `POST` turns a form into a
- *   paste-ready profile patch entry. It never writes the profile;
+ * - `/studio/agents` — `GET` lists the agent presets DSH composed plus the
+ *   studio-managed agents and the capability catalog (and, with `?preset=<id>`,
+ *   one preset's YAML composition), `POST` creates or updates a managed agent
+ *   and registers it live via `agentPresets.register`, `DELETE` removes one.
+ *   Definitions live in the plugin's own storage; the profile is never written;
  * - `/studio/instruction` — `GET` reads the global `AGENTS.md` at the DSH home,
  *   `POST` replaces it. That file is the one every session loads first, so it is
  *   edited in place rather than copied.
@@ -36,7 +38,8 @@ import { ROOT_IDS, describeRoot, studioRoots } from './roots.js'
 import { deleteSkill, listSkills, writeSkill } from './skills.js'
 import { CommandStore } from './commands.js'
 import { createCommandRuntime } from './command-runtime.js'
-import { agentsSnapshot, buildPresetSnippet, presetDocument } from './agents.js'
+import { agentsSnapshot, presetDocument } from './agents.js'
+import { UserAgentRuntime, UserAgentStore, capabilityCatalog, invalidAgent, normalizeAgent } from './user-agents.js'
 import {
   RULES_ORDER,
   RULES_SECTION,
@@ -107,7 +110,7 @@ function skillsSnapshot() {
 
 function statusOf(error) {
   const code = typeof error?.code === 'string' ? error.code : ''
-  if (code === 'INVALID') return 400
+  if (code === 'INVALID' || code === 'BODY_TOO_LARGE' || code === 'BODY_INVALID') return 400
   if (code === 'NOT_FOUND' || code === 'ENOENT') return 404
   if (code.endsWith('not-found')) return 404
   if (code === 'NO_ROOT' || code === 'NO_SERVICE' || code === 'EEXIST' || code === 'ENOTDIR') return 409
@@ -259,8 +262,8 @@ function rulesHandler(req, res) {
   })
 }
 
-/** Agent presets: what DSH composed, plus a paste-ready patch entry. */
-function agentsHandler(ctx) {
+/** Agent presets: what DSH composed, plus live studio-managed agents. */
+function agentsHandler(ctx, agentStore, agentRuntime) {
   const getRegistry = () => {
     try {
       return typeof ctx.get === 'function' ? ctx.get('agentPresets') ?? null : null
@@ -272,20 +275,51 @@ function agentsHandler(ctx) {
     if (req.method === 'GET') {
       const preset = query(req, 'preset')
       if (typeof preset === 'string' && preset !== '') {
+        if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(preset) || preset.length > 80) {
+          const error = new Error('preset must be a kebab-case id up to 80 characters')
+          error.code = 'INVALID'
+          throw error
+        }
         const document = await presetDocument({ getRegistry, id: preset })
         json(res, 200, { ok: true, version, preset: document })
         return
       }
-      json(res, 200, await agentsSnapshot({ getRegistry, version }))
+      const snapshot = await agentsSnapshot({ getRegistry, version })
+      const managed = agentStore.read().map((agent) => ({ ...agent, registration: agentRuntime.status(agent.id) }))
+      json(res, 200, { ...snapshot, managed, catalog: capabilityCatalog() })
       return
     }
     if (req.method === 'POST') {
       const body = await readJsonBody(req)
-      const built = buildPresetSnippet(body)
-      json(res, 200, { ok: true, id: built.id, snippet: built.snippet })
+      const agent = normalizeAgent(body)
+      const isNew = agentStore.get(agent.id) === null
+      if (isNew) {
+        const registry = getRegistry()
+        if (registry !== null && typeof registry.list === 'function') {
+          const rows = await registry.list()
+          if ((Array.isArray(rows) ? rows : []).some((row) => row?.id === agent.id)) {
+            throw invalidAgent([`id '${agent.id}' is already used by another preset`])
+          }
+        }
+      }
+      const saved = agentStore.save(agent)
+      await agentRuntime.apply(saved)
+      json(res, 200, { ok: true, agent: saved, registration: agentRuntime.status(saved.id) })
       return
     }
-    res.writeHead(405, { allow: 'GET, POST' })
+    if (req.method === 'DELETE') {
+      const id = query(req, 'id')
+      if (typeof id !== 'string' || id.trim() === '') throw invalidAgent(['id is required'])
+      const cleanId = id.trim()
+      if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(cleanId) || cleanId.length > 80) {
+        throw invalidAgent(['id must be a kebab-case id up to 80 characters'])
+      }
+      await agentRuntime.remove(cleanId)
+      const removed = agentStore.delete(cleanId)
+      json(res, 200, { ok: true, deleted: { id: removed.id } })
+      return
+    }
+    res.writeHead(405, { allow: METHODS })
     res.end()
   })
 }
@@ -335,6 +369,28 @@ export const feature = {
     } catch (error) {
       log(`[qols] studio commands not wired: ${messageOf(error)}`)
     }
+    const agentStore = new UserAgentStore({ dir: commandsDir(), log })
+    const agentRuntime = new UserAgentRuntime({
+      store: agentStore,
+      getRegistry: () => {
+        try {
+          return typeof ctx.get === 'function' ? ctx.get('agentPresets') ?? null : null
+        } catch {
+          return null
+        }
+      },
+      log,
+    })
+    try {
+      ctx.effect(() => ctx.inject(['agentPresets'], (scope) => scope.effect(() => {
+        agentRuntime.sync().catch((error) => log(`[qols] studio user agents sync failed: ${messageOf(error)}`))
+        return () => {
+          agentRuntime.disposeAll().catch((error) => log(`[qols] studio user agents dispose failed: ${messageOf(error)}`))
+        }
+      }, 'qols: studio user agents')), 'qols: studio user agents wiring')
+    } catch (error) {
+      log(`[qols] studio user agents not wired: ${messageOf(error)}`)
+    }
     try {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
@@ -343,6 +399,7 @@ export const feature = {
       }), 'qols: studio skills')
     } catch (error) {
       log(`[qols] could not register ${SKILLS_ROUTE}: ${messageOf(error)}`)
+      throw error
     }
     try {
       ctx.effect(() => ctx.webServer.register({
@@ -352,6 +409,7 @@ export const feature = {
       }), 'qols: studio commands route')
     } catch (error) {
       log(`[qols] could not register ${COMMANDS_ROUTE}: ${messageOf(error)}`)
+      throw error
     }
     try {
       ctx.effect(() => ctx.webServer.register({
@@ -361,15 +419,17 @@ export const feature = {
       }), 'qols: studio rules')
     } catch (error) {
       log(`[qols] could not register ${RULES_ROUTE}: ${messageOf(error)}`)
+      throw error
     }
     try {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: AGENTS_ROUTE,
-        handler: agentsHandler(ctx),
+        handler: agentsHandler(ctx, agentStore, agentRuntime),
       }), 'qols: studio agents')
     } catch (error) {
       log(`[qols] could not register ${AGENTS_ROUTE}: ${messageOf(error)}`)
+      throw error
     }
     try {
       ctx.effect(() => ctx.webServer.register({
@@ -379,6 +439,7 @@ export const feature = {
       }), 'qols: studio instruction')
     } catch (error) {
       log(`[qols] could not register ${INSTRUCTION_ROUTE}: ${messageOf(error)}`)
+      throw error
     }
     let text = ''
     try {

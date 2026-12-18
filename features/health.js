@@ -33,6 +33,11 @@ export function recordRegistration(id, error) {
   })
 }
 
+/** Start a fresh registration snapshot when the plugin is applied or reloaded. */
+export function resetRegistrations() {
+  registrations.clear()
+}
+
 function checkAuto() {
   const file = qolsStorage('auto/settings.json')
   if (!existsSync(file)) return { ok: true, detail: 'defaults (no saved settings)' }

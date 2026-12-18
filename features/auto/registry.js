@@ -4,8 +4,9 @@
  *
  * A provider topology can be built asynchronously (adapters register in their
  * own fibers), so the first attempt may legitimately lose a race. Retries are
- * bounded, the timer is disposed with the fiber, and `DUPLICATE_ADAPTER` counts
- * as success: another instance already advertises the same provider.
+ * bounded, the timer is disposed with the fiber, and a duplicate adapter is
+ * rejected loudly: treating another instance's provider as ours would leave
+ * the stale instance routing traffic after this one is disposed.
  */
 
 import { AUTO_PROVIDER, EFFORTS, config as defaultConfig } from './config.js'
@@ -25,24 +26,29 @@ export function createRegistry({ router, config = defaultConfig, log }) {
   let registered = false
   let attempts = 0
   let lastError
+  let disposed = false
+  let disposer
   /** @type {NodeJS.Timeout | undefined} */
   let retryTimer
 
   function register(llm) {
-    if (registered || router === undefined) return
+    if (registered || disposed || router === undefined) return
     attempts += 1
     try {
-      llm.registerAdapter([AUTO_PROVIDER], createAutoAdapter({ llm, router, config, log }))
+      const result = llm.registerAdapter([AUTO_PROVIDER], createAutoAdapter({ llm, router, config, log }))
+      disposer = typeof result === 'function'
+        ? result
+        : result && typeof result.dispose === 'function' ? () => result.dispose() : undefined
       registered = true
       attempts = 0
       lastError = undefined
       log(`[qols-auto] provider ${AUTO_PROVIDER} registered (model ${config.model}, efforts ${EFFORTS.map((e) => e.id).join('/')})`)
     } catch (error) {
       if (isDuplicateAdapter(error)) {
-        registered = true
+        registered = false
         attempts = 0
-        lastError = undefined
-        log(`[qols-auto] provider ${AUTO_PROVIDER} is already registered; reusing it`)
+        lastError = `provider ${AUTO_PROVIDER} is already registered by another instance`
+        log(`[qols-auto] ${lastError}; waiting for the previous instance to dispose`)
         return
       }
       lastError = messageOf(error)
@@ -59,8 +65,17 @@ export function createRegistry({ router, config = defaultConfig, log }) {
   }
 
   function dispose() {
+    disposed = true
     if (retryTimer) clearTimeout(retryTimer)
     retryTimer = undefined
+    const release = disposer
+    disposer = undefined
+    registered = false
+    try {
+      release?.()
+    } catch (error) {
+      log(`[qols-auto] adapter dispose failed: ${messageOf(error)}`)
+    }
   }
 
   return { register, stats, dispose }

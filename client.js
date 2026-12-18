@@ -116,13 +116,25 @@ window.__ModuleLoader__.load({
         studioChatPromptSkills: 'I want to create a DSH skill. Please interview me first. My answers:\n1. What should the skill do?\n2. When should the model use it?\n3. Which steps, checks or rules must it follow?\n4. Where should it live — project .dsh/skills or DSH home?\n\nAsk follow-up questions if anything is unclear. Do not write files until I confirm the plan.',
         studioChatPromptRules: 'I want to create a DSH rule. Please interview me first. My answers:\n1. What behaviour should the rule enforce?\n2. When does it apply, and when not?\n3. Is it project-scoped or global?\n4. Should it be strict or a recommendation?\n\nAsk follow-up questions if anything is unclear. Do not write files until I confirm the plan.',
         studioChatPromptCommands: 'I want to create a DSH slash command. Please interview me first. My answers:\n1. What should the command do?\n2. What arguments does it take?\n3. Is it a prompt command or a shell command?\n4. Should it run in the current session or start a new one?\n\nAsk follow-up questions if anything is unclear. Do not write files until I confirm the plan.',
-        studioChatPromptAgents: 'I want to create a DSH agent preset. Please interview me first. My answers:\n1. What is the agent for?\n2. Which tools, skills and permissions does it need?\n3. Which model and effort should it use?\n4. Should it be the default preset?\n\nAsk follow-up questions if anything is unclear. Do not write files until I confirm the plan.',
+        studioChatPromptAgents: 'I want to create a DSH agent expert. Please interview me first. My answers:\n1. What is the agent for, and what role should it play?\n2. Which capabilities does it need (files, file search, shell, web, task list, asking the user, time context, project instructions, context compaction)?\n3. Any extra plugin packages beyond those?\n\nAsk follow-up questions if anything is unclear. After I confirm the plan, create it with POST /api/dsh-qols/studio/agents (JSON: id, name, description, order, persona, caps, extra) — it registers live; do not edit profile files.',
         studioHint: 'Skills are plain files DSH loads from the project and from the DSH home. Edits here appear in the next session.',
         studioTabSkills: 'Skills',
         studioTabCommands: 'Commands',
         studioTabRules: 'Rules',
         studioTabAgents: 'Agents',
         studioTabInstruction: 'Global AGENTS.md',
+        studioLead: 'Author skills, commands, rules, agent presets and your global instructions without leaving this session.',
+        studioTabSkillsHint: 'Reusable workflows',
+        studioTabCommandsHint: 'Slash commands',
+        studioTabRulesHint: 'Always-on guidance',
+        studioTabAgentsHint: 'Specialist presets',
+        studioTabInstructionHint: 'Global instructions',
+        studioTabSkillsDesc: 'Skills are folders with a SKILL.md that DSH can load in later sessions.',
+        studioTabCommandsDesc: 'Slash commands expand into a prompt, switch the Auto tier, or say a fixed message.',
+        studioTabRulesDesc: 'Rules are always-on guidance injected into the prompt while they are enabled.',
+        studioTabAgentsDesc: 'Agent presets bundle a persona with capabilities and extra plugin packages.',
+        studioTabInstructionDesc: 'The global AGENTS.md in DSH home, read by new sessions before project instructions.',
+        studioLoading: 'Loading Prompt Studio…',
         instructionHint: 'The global AGENTS.md in the DSH home. New sessions read it before the project files; the open session keeps the copy it started with.',
         instructionMissing: 'No AGENTS.md yet — saving creates it.',
         instructionSave: 'Save',
@@ -209,28 +221,42 @@ window.__ModuleLoader__.load({
         studioRuleSaved: 'Rule saved',
         studioRuleDeleted: 'Rule deleted',
         studioRuleConfirmDelete: 'Delete this rule? The file is removed from disk.',
-        studioAgentNew: 'New preset',
+        studioAgentNew: 'New agent',
         studioAgentCount: 'presets',
         studioAgentCountOne: 'preset',
-        studioAgentHint: 'Presets are composition rows, not files. Here you can inspect the presets DSH assembled and generate a paste-ready entry; the profile is never rewritten from this panel.',
-        studioAgentUnavailable: 'The agent preset service is not available in this build, so the list stays empty. The entry generator still works.',
+        studioAgentHint: 'Create your own agents and experts: give the agent a role, pick its capabilities, and it registers live. Definitions are stored by the plugin and survive restarts; new sessions can select the agent in the preset picker.',
+        studioAgentUnavailable: 'The agent preset service is not available in this build, so agents cannot be listed or created.',
         studioAgentEmpty: 'No presets were reported. Start DSH once with the agent preset registry loaded and they appear here.',
         studioAgentDefaultBadge: 'default',
         studioAgentBroken: 'broken',
+        studioAgentManagedBadge: 'studio',
         studioAgentShow: 'Composition',
         studioAgentHide: 'Hide',
-        studioAgentId: 'Preset id',
+        studioAgentId: 'Agent id (kebab-case)',
         studioAgentOrder: 'Order (optional)',
-        studioAgentPlugins: 'Plugins, one package name per line',
-        studioAgentDefaultCheck: 'Also make it the default for new sessions',
-        studioAgentBuild: 'Build patch entry',
-        studioAgentReady: 'Entry built. Copy it into the patch file shown below.',
-        studioAgentSnippet: 'Paste into the profile patch',
+        studioAgentPersona: 'Expert instructions',
+        studioAgentPersonaHint: 'The role and rules this agent follows. Registered variables such as {{model}} are interpolated; unknown {{…}} placeholders break the prompt.',
+        studioAgentCaps: 'Capabilities',
+        studioAgentCap_fs: 'Files (read, write, edit)',
+        studioAgentCap_search: 'File search',
+        studioAgentCap_shell: 'Shell commands',
+        studioAgentCap_web: 'Web search and fetch',
+        studioAgentCap_todo: 'Task list',
+        studioAgentCap_ask: 'Ask the user',
+        studioAgentCap_time: 'Time context',
+        studioAgentCap_instructions: 'Project instructions (AGENTS.md)',
+        studioAgentCap_compaction: 'Context compaction',
+        studioAgentExtra: 'Extra plugins (advanced), one package name per line',
+        studioAgentSave: 'Create agent',
+        studioAgentSaveEdit: 'Save changes',
+        studioAgentSaved: 'Agent created and registered. New sessions can select it.',
+        studioAgentUpdated: 'Agent updated and re-registered.',
+        studioAgentDeleted: 'Agent deleted',
+        studioAgentFailedLoad: 'Agent saved, but it failed to load',
+        studioAgentLiveHint: 'Agents register live; existing sessions keep their preset, edits apply to sessions created afterwards.',
         studioAgentCopy: 'Copy',
         studioAgentCopied: 'Copied',
-        studioAgentWhere: 'Patch file',
-        studioAgentNoProfile: 'profile not found',
-        studioAgentRestart: 'Paste the entry under the top-level list, then restart DSH. Sessions created after that can select the preset; nothing changes in existing ones.',
+        studioAgentCopyComposition: 'Copy YAML',
         studioCmdRegistered: 'registered',
         studioCmdUnregistered: 'not registered',
       },
@@ -296,13 +322,25 @@ window.__ModuleLoader__.load({
         studioChatPromptSkills: 'Хочу создать навык DSH. Сначала расспроси меня. Мои ответы:\n1. Что должен делать навык?\n2. Когда модель должна его применять?\n3. Какие шаги, проверки или правила он обязан соблюдать?\n4. Где он должен лежать — в проекте .dsh/skills или в DSH home?\n\nЗадай уточняющие вопросы, если что-то непонятно. Не пиши файлы, пока я не подтвержу план.',
         studioChatPromptRules: 'Хочу создать правило DSH. Сначала расспроси меня. Мои ответы:\n1. Какое поведение должно закреплять правило?\n2. Когда оно применяется, а когда нет?\n3. Оно для проекта или глобальное?\n4. Это строгое требование или рекомендация?\n\nЗадай уточняющие вопросы, если что-то непонятно. Не пиши файлы, пока я не подтвержу план.',
         studioChatPromptCommands: 'Хочу создать слэш-команду DSH. Сначала расспроси меня. Мои ответы:\n1. Что должна делать команда?\n2. Какие аргументы она принимает?\n3. Это prompt-команда или shell-команда?\n4. Она работает в текущей сессии или открывает новую?\n\nЗадай уточняющие вопросы, если что-то непонятно. Не пиши файлы, пока я не подтвержу план.',
-        studioChatPromptAgents: 'Хочу создать пресет агента DSH. Сначала расспроси меня. Мои ответы:\n1. Для чего этот агент?\n2. Какие инструменты, навыки и разрешения ему нужны?\n3. Какую модель и усилие использовать?\n4. Должен ли он быть пресетом по умолчанию?\n\nЗадай уточняющие вопросы, если что-то непонятно. Не пиши файлы, пока я не подтвержу план.',
+        studioChatPromptAgents: 'Хочу создать агента-эксперта DSH. Сначала расспроси меня. Мои ответы:\n1. Для чего агент и какую роль он должен играть?\n2. Какие возможности ему нужны (файлы, поиск по файлам, оболочка, веб, список задач, вопросы пользователю, контекст времени, инструкции проекта, сжатие контекста)?\n3. Нужны ли дополнительные пакеты плагинов сверх этих?\n\nЗадай уточняющие вопросы, если что-то непонятно. После подтверждения плана создай его через POST /api/dsh-qols/studio/agents (JSON: id, name, description, order, persona, caps, extra) — он регистрируется сразу; файлы профиля не правь.',
         studioHint: 'Навыки — это обычные файлы, которые DSH читает из проекта и из DSH home. Правки здесь появятся в следующей сессии.',
         studioTabSkills: 'Навыки',
         studioTabCommands: 'Команды',
         studioTabRules: 'Правила',
         studioTabAgents: 'Агенты',
         studioTabInstruction: 'Глобальный AGENTS.md',
+        studioLead: 'Навыки, команды, правила, пресеты агентов и глобальные инструкции — в одном месте, без выхода из сессии.',
+        studioTabSkillsHint: 'Переиспользуемые сценарии',
+        studioTabCommandsHint: 'Слэш-команды',
+        studioTabRulesHint: 'Постоянные правила',
+        studioTabAgentsHint: 'Пресеты специалистов',
+        studioTabInstructionHint: 'Глобальные инструкции',
+        studioTabSkillsDesc: 'Навык — это папка с SKILL.md, которую DSH сможет подключать в следующих сессиях.',
+        studioTabCommandsDesc: 'Слэш-команды раскрываются в промпт, переключают тир Auto или произносят заданный текст.',
+        studioTabRulesDesc: 'Правила добавляются в промпт постоянно, пока включены.',
+        studioTabAgentsDesc: 'Пресет агента объединяет персону, набор возможностей и дополнительные пакеты плагинов.',
+        studioTabInstructionDesc: 'Глобальный AGENTS.md в DSH home: новые сессии читают его раньше инструкций проекта.',
+        studioLoading: 'Загрузка Prompt Studio…',
         instructionHint: 'Глобальный AGENTS.md в DSH home. Новые сессии читают его раньше файлов проекта; открытая сессия сохраняет копию, с которой началась.',
         instructionMissing: 'AGENTS.md ещё нет — сохранение создаст его.',
         instructionSave: 'Сохранить',
@@ -389,28 +427,42 @@ window.__ModuleLoader__.load({
         studioRuleSaved: 'Правило сохранено',
         studioRuleDeleted: 'Правило удалено',
         studioRuleConfirmDelete: 'Удалить правило? Файл будет удалён с диска.',
-        studioAgentNew: 'Новый пресет',
+        studioAgentNew: 'Новый агент',
         studioAgentCount: 'пресетов',
         studioAgentCountOne: 'пресет',
-        studioAgentHint: 'Пресеты — это строки композиции, а не файлы. Здесь можно посмотреть, какие пресеты собрал DSH, и сгенерировать готовый к вставке фрагмент; сам профиль панель не переписывает.',
-        studioAgentUnavailable: 'Сервис пресетов агентов в этой сборке недоступен, поэтому список пуст. Генератор фрагмента всё равно работает.',
+        studioAgentHint: 'Создавай своих агентов и экспертов: задай агенту роль, выбери возможности — и он зарегистрируется сразу. Определения хранятся плагином и переживают перезапуск; новые сессии смогут выбрать агента в списке пресетов.',
+        studioAgentUnavailable: 'Сервис пресетов агентов в этой сборке недоступен, поэтому список пуст и создание невозможно.',
         studioAgentEmpty: 'Пресеты не найдены. Запусти DSH один раз с загруженным реестром пресетов — они появятся здесь.',
         studioAgentDefaultBadge: 'по умолчанию',
         studioAgentBroken: 'сломан',
+        studioAgentManagedBadge: 'студия',
         studioAgentShow: 'Состав',
         studioAgentHide: 'Скрыть',
-        studioAgentId: 'Id пресета',
+        studioAgentId: 'Id агента (kebab-case)',
         studioAgentOrder: 'Порядок (необязательно)',
-        studioAgentPlugins: 'Плагины, по одному имени пакета в строке',
-        studioAgentDefaultCheck: 'Сделать пресетом по умолчанию для новых сессий',
-        studioAgentBuild: 'Собрать фрагмент',
-        studioAgentReady: 'Фрагмент собран. Скопируй его в файл патча ниже.',
-        studioAgentSnippet: 'Вставить в патч профиля',
+        studioAgentPersona: 'Инструкции эксперта',
+        studioAgentPersonaHint: 'Роль и правила, которым следует агент. Зарегистрированные переменные вроде {{model}} подставляются; неизвестные заполнители {{…}} ломают промпт.',
+        studioAgentCaps: 'Возможности',
+        studioAgentCap_fs: 'Файлы (чтение, запись, правка)',
+        studioAgentCap_search: 'Поиск по файлам',
+        studioAgentCap_shell: 'Команды оболочки',
+        studioAgentCap_web: 'Веб-поиск и загрузка страниц',
+        studioAgentCap_todo: 'Список задач',
+        studioAgentCap_ask: 'Вопросы пользователю',
+        studioAgentCap_time: 'Контекст времени',
+        studioAgentCap_instructions: 'Инструкции проекта (AGENTS.md)',
+        studioAgentCap_compaction: 'Сжатие контекста',
+        studioAgentExtra: 'Дополнительные плагины (для опытных), по одному имени пакета в строке',
+        studioAgentSave: 'Создать агента',
+        studioAgentSaveEdit: 'Сохранить изменения',
+        studioAgentSaved: 'Агент создан и зарегистрирован. Новые сессии смогут его выбрать.',
+        studioAgentUpdated: 'Агент обновлён и перерегистрирован.',
+        studioAgentDeleted: 'Агент удалён',
+        studioAgentFailedLoad: 'Агент сохранён, но не загрузился',
+        studioAgentLiveHint: 'Агенты регистрируются сразу; существующие сессии сохраняют свой пресет, правки применяются к сессиям, созданным позже.',
         studioAgentCopy: 'Копировать',
         studioAgentCopied: 'Скопировано',
-        studioAgentWhere: 'Файл патча',
-        studioAgentNoProfile: 'профиль не найден',
-        studioAgentRestart: 'Вставь фрагмент под верхний список и перезапусти DSH. После этого новые сессии смогут выбрать пресет; существующие не изменятся.',
+        studioAgentCopyComposition: 'Копировать YAML',
         studioCmdRegistered: 'зарегистрирована',
         studioCmdUnregistered: 'не зарегистрирована',
       },
@@ -477,12 +529,8 @@ window.__ModuleLoader__.load({
       ".qols-auto-dock{display:flex;align-items:center;gap:6px;min-height:22px}",
       ".qols-dialog-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--dsw-alias-bg-mask-1);pointer-events:auto}",
       ".qols-dialog{display:flex;flex-direction:column;width:min(640px,calc(100vw - 48px));max-height:min(84vh,760px);overflow:hidden;border:0;border-radius:var(--dsw-radius-panel);background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary)}",
-      ".qols-studio-dialog{width:min(1040px,calc(100vw - 48px));height:clamp(420px,72vh,760px);max-height:calc(100vh - 48px)}",
-      ".qols-studio-dialog .qols-dialog-body{padding:0;overflow:auto;min-height:0;flex:1 1 auto}",
-      ".qols-studio[data-embedded=\"true\"]{height:100%;padding:0 24px 24px;border:0;border-radius:0;background:transparent}",
       ".qols-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:22px 14px 12px 24px;flex:none}",
       ".qols-dialog-title{flex:1;min-width:0;font:var(--dsw-font-base-strong-16);font-family:var(--dsw-font-family);font-weight:500;color:var(--dsw-alias-label-primary)}",
-      ".qols-studio-dialog .qols-dialog-title{font:var(--dsw-font-s-strong-14);font-family:var(--dsw-font-family)}",
       ".qols-dialog-close{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}",
       ".qols-dialog-close svg{width:16px;height:16px;display:block}",
       "@media (hover: hover){.qols-dialog-close:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}}",
@@ -546,21 +594,45 @@ window.__ModuleLoader__.load({
       ".qols-turn-body{margin-top:6px;display:flex;flex-direction:column;gap:3px;padding-left:9px;border-left:0.5px solid var(--dsw-alias-border-l2);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}",
       ".qols-turn-call{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
       ".qols-live-cost{display:inline-flex;align-items:center;gap:4px;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums;white-space:nowrap}",
-      ".qols-studio{display:flex;flex-direction:column;gap:12px;padding:16px;font:var(--dsw-font-xs-13);font-family:var(--dsw-font-family);border-radius:var(--dsw-radius-xl);border:0.5px solid var(--dsw-alias-settings-card-stroke);background:var(--dsw-alias-settings-card-fill)}",
-      ".qols-studio-head{display:flex;align-items:center;gap:8px;min-height:26px;flex-wrap:wrap}",
+      ".qols-studio{display:flex;flex-direction:column;min-width:0;min-height:0;font:var(--dsw-font-xs-13);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-primary)}",
+      ".qols-studio[data-embedded=\"true\"]{flex:1 1 auto;width:100%;height:100%}",
+      ".qols-studio[data-embedded=\"false\"]{padding:16px;gap:12px;border-radius:var(--dsw-radius-xl);border:0.5px solid var(--dsw-alias-settings-card-stroke);background:var(--dsw-alias-settings-card-fill)}",
+      ".qols-studio-shell{display:grid;grid-template-columns:216px minmax(0,1fr);flex:1 1 auto;min-width:0;min-height:0;width:100%}",
+      ".qols-studio-nav{display:flex;flex-direction:column;min-width:0;min-height:0;padding:14px 10px;border-right:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}",
+      ".qols-studio-tabs{display:flex;flex-direction:column;gap:2px;min-width:0}",
+      ".qols-studio-tab{display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:7px 8px;border:0;border-radius:var(--dsw-radius-md);background:transparent;color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xs-13);font-family:var(--dsw-font-family);text-align:left;cursor:pointer;transition:background 120ms ease,color 120ms ease}",
+      "@media (hover: hover){.qols-studio-tab:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}}",
+      ".qols-studio-tab[aria-selected=\"true\"]{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:var(--dsw-elevation-soft),inset 0 0 0 0.5px var(--dsw-alias-border-l3)}",
+      ".qols-studio-tab-icon{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:none;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary)}",
+      ".qols-studio-tab-icon svg{width:15px;height:15px;display:block}",
+      ".qols-studio-tab[aria-selected=\"true\"] .qols-studio-tab-icon{background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-state-business-primary)}",
+      ".qols-studio-tab:focus-visible,.qols-studio-button:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}",
+      ".qols-studio-tab-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}",
+      ".qols-studio-tab-label{font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-weight:500;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".qols-studio-tab-hint{font:var(--dsw-font-xxxs-11);font-family:var(--dsw-font-family);line-height:14px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".qols-studio-pane{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1 1 auto}",
+      ".qols-studio-head{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:16px 22px 14px;border-bottom:0.5px solid var(--dsw-alias-border-l1);flex:none;min-width:0}",
+      ".qols-studio-heading{display:flex;flex-direction:column;gap:3px;min-width:0;flex:0 0 auto}",
+      ".qols-studio-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:24px}",
+      ".qols-studio-pane-title{margin:0;font:var(--dsw-font-base-strong-16);font-family:var(--dsw-font-family);font-weight:500;line-height:22px;color:var(--dsw-alias-label-primary)}",
+      ".qols-studio-pane-desc{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-secondary);max-width:72ch}",
       ".qols-studio-head>.qols-feature-title{flex:0 1 auto}",
-      ".qols-studio-head-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap;min-width:0}",
+      ".qols-studio-head-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;min-width:0}",
+      ".qols-studio-toolbar{flex:none;width:100%;margin-left:0;justify-content:flex-start}",
       ".qols-studio-chat{white-space:nowrap}",
-      ".qols-studio-count{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;background:var(--dsw-alias-bg-layer-3);font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);white-space:nowrap}",
-      ".qols-studio-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);box-shadow:inset 0 0 0 0.5px var(--dsw-alias-border-l2)}",
-      ".qols-studio-tab{height:26px;padding:0 8px;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:color 120ms ease;min-width:0}",
-      ".qols-studio-tab[aria-selected=\"true\"]{background:var(--dsw-alias-bg-layer-3);box-shadow:var(--dsw-elevation-soft),inset 0 0 0 0.5px var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary)}",
-      "@media (hover: hover){.qols-studio-tab:hover{color:var(--dsw-alias-label-primary)}}",
-      ".qols-studio-body{display:flex;flex-direction:column;gap:12px}",
-      ".qols-studio-roots{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
-      ".qols-studio-list{display:flex;flex-direction:column;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-lg);overflow:hidden}",
-      ".qols-studio-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:8px 12px}",
+      ".qols-studio-count{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--dsw-alias-bg-layer-3);font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);white-space:nowrap}",
+      ".qols-studio-body{display:flex;flex-direction:column;gap:12px;padding:16px 22px 22px;overflow-y:auto;min-height:0;flex:1 1 auto}",
+      ".qols-studio-roots{margin:0;padding:7px 10px;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
+      ".qols-studio-list{display:flex;flex-direction:column;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);overflow:hidden}",
+      ".qols-studio-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:11px 14px;min-width:0;transition:background 120ms ease}",
       ".qols-studio-row+.qols-studio-row{border-top:0.5px solid var(--dsw-alias-border-l1)}",
+      ".qols-studio-row[data-editing=\"true\"]{align-items:start;background:var(--dsw-alias-bg-layer-2)}",
+      "@media (hover: hover){.qols-studio .qols-studio-row:not([data-editing=\"true\"]):hover{background:var(--dsw-alias-interactive-bg-hover)}}",
+      ".qols-studio-item{min-width:0}",
+      ".qols-studio-item+.qols-studio-item{border-top:0.5px solid var(--dsw-alias-border-l1)}",
+      ".qols-studio-detail{display:flex;flex-direction:column;gap:6px;padding:0 14px 12px;min-width:0}",
+      ".qols-studio-detail .qols-studio-actions{justify-content:flex-end}",
+      ".qols-studio-preview-block{display:flex;flex-direction:column;gap:6px;min-width:0}",
       ".qols-liked-head{display:flex;flex-direction:row;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}",
       ".qols-liked-head-copy{display:flex;flex:1 1 240px;flex-direction:column;gap:4px;min-width:0}",
       ".qols-liked-head .qols-studio-button{flex:0 0 auto}",
@@ -569,51 +641,81 @@ window.__ModuleLoader__.load({
       ".qols-liked-repo{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);font-weight:500;color:var(--dsw-alias-link);text-decoration:none;overflow-wrap:anywhere}",
       "@media (hover: hover){.qols-liked-repo:hover{text-decoration:underline}}",
       "@media (max-width:560px){.qols-liked-list .qols-studio-row{grid-template-columns:minmax(0,1fr)}.qols-liked-list .qols-studio-actions{justify-content:flex-end;flex-wrap:wrap;padding-top:4px}}",
-      "@media (hover: hover){.qols-studio-row:hover{background:var(--dsw-alias-interactive-bg-hover)}}",
-      ".qols-studio-main{display:flex;flex-direction:column;gap:3px;min-width:0}",
+      ".qols-studio-main{display:flex;flex-direction:column;gap:4px;min-width:0}",
       ".qols-studio-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
-      ".qols-studio-name{font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere;min-width:0}",
-      ".qols-studio-desc{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}",
-      ".qols-studio-badge{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary);white-space:nowrap}",
+      ".qols-studio-name{font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere;min-width:0}",
+      ".qols-studio-desc{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-secondary);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}",
+      ".qols-studio-badge{display:inline-flex;align-items:center;flex:none;padding:1px 7px;border:0.5px solid transparent;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary);white-space:nowrap}",
       ".qols-studio-badge[data-source=\"project\"]{border-color:color-mix(in srgb,var(--dsw-alias-state-business-primary) 40%,transparent);color:var(--dsw-alias-state-business-primary)}",
       ".qols-studio-badge[data-tone=\"success\"]{border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 40%,transparent);color:var(--dsw-alias-state-success-primary)}",
       ".qols-studio-badge[data-tone=\"warn\"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 40%,transparent);color:var(--dsw-alias-state-warn-primary)}",
       ".qols-studio-badge[data-tone=\"error\"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,transparent);color:var(--dsw-alias-state-error-primary)}",
-      ".qols-studio-hint{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
-      ".qols-studio-commands{display:flex;flex-direction:column;gap:12px}",
+      ".qols-studio-hint{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
+      ".qols-studio-commands{display:flex;flex-direction:column;gap:12px;min-width:0}",
       ".qols-studio-actions{display:flex;align-items:center;gap:4px;flex:none}",
       ".qols-studio-confirm{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);white-space:nowrap}",
-      ".qols-studio-button{flex:none;height:28px;padding:0 10px;border:0.5px solid transparent;border-radius:var(--dsw-radius-sm);background:transparent;box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);cursor:pointer}",
+      ".qols-studio-button{flex:none;height:32px;padding:0 12px;border:0.5px solid transparent;border-radius:var(--dsw-radius-md);background:transparent;box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);cursor:pointer;transition:background 120ms ease}",
       ".qols-studio-button:disabled{opacity:.4;cursor:default}",
       "@media (hover: hover){.qols-studio-button:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}",
       ".qols-studio-button[data-primary=\"true\"]{background:var(--dsw-alias-button-primary-fill);box-shadow:none;color:var(--dsw-alias-label-primary-foreground)}",
       "@media (hover: hover){.qols-studio-button[data-primary=\"true\"]:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover)}}",
       ".qols-studio-button[data-danger=\"true\"]{box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsw-alias-state-error-secondary);color:var(--dsw-alias-state-error-primary)}",
       "@media (hover: hover){.qols-studio-button[data-danger=\"true\"]:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-danger)}}",
-      ".qols-studio-form{display:flex;flex-direction:column;gap:12px;padding:14px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg)}",
-      ".qols-studio-row>.qols-studio-form{grid-column:1/-1;margin-top:8px;padding:12px;background:var(--dsw-alias-bg-layer-1)}",
-      ".qols-studio-search{display:flex;align-items:center;gap:6px;width:180px;flex:1 1 140px;max-width:220px;min-width:0;height:28px;padding:0 8px;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary)}",
+      ".qols-studio-row .qols-studio-actions .qols-studio-button{height:26px;padding:0 9px;border-radius:var(--dsw-radius-sm)}",
+      ".qols-studio-form{display:flex;flex-direction:column;gap:14px;padding:16px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1)}",
+      ".qols-studio-row>.qols-studio-form{grid-column:1/-1;margin-top:8px;padding:14px;border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1)}",
+      ".qols-studio-new-form{margin-bottom:2px}",
+      ".qols-studio-form-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:0.5px solid var(--dsw-alias-border-l1)}",
+      ".qols-studio-form-title{font:var(--dsw-font-s-strong-14);font-family:var(--dsw-font-family);font-weight:500;color:var(--dsw-alias-label-primary)}",
+      ".qols-studio-form>.qols-studio-actions{flex-wrap:wrap}",
+      ".qols-studio-form-actions{justify-content:flex-end;gap:8px;padding-top:12px;border-top:0.5px solid var(--dsw-alias-border-l1)}",
+      ".qols-studio-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}",
+      ".qols-studio-field-wide{grid-column:auto}",
+      ".qols-studio-checks{display:flex;flex-wrap:wrap;gap:8px 20px;padding:2px 0}",
+      ".qols-studio-search{display:flex;align-items:center;gap:6px;flex:1 1 240px;min-width:0;max-width:none;height:32px;padding:0 10px;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);transition:border-color 120ms ease}",
       ".qols-studio-search:focus-within{border-color:var(--dsw-alias-state-business-primary)}",
       ".qols-studio-search input{width:100%;min-width:0;height:100%;padding:0;border:0;background:transparent;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);outline:none}",
       ".qols-studio-search input::placeholder{color:var(--dsw-alias-label-tertiary)}",
-      ".qols-studio-search svg{width:13px;height:13px;flex:none;display:block}",
-      ".qols-studio-field{display:flex;flex-direction:column;gap:6px;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}",
-      ".qols-studio-field input,.qols-studio-field textarea,.qols-studio-field select{width:100%;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1);border:0.5px solid var(--dsw-alias-border-l4);border-radius:var(--dsw-radius-md);padding:0 8px;height:32px;min-height:32px}",
+      ".qols-studio-search svg{width:14px;height:14px;flex:none;display:block}",
+      ".qols-studio-field{display:flex;flex-direction:column;gap:6px;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);min-width:0}",
+      ".qols-studio-field input,.qols-studio-field textarea,.qols-studio-field select{width:100%;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2);border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);padding:0 10px;height:36px;min-height:36px}",
       ".qols-studio-field select{cursor:pointer}",
       ".qols-studio-field input:focus-visible,.qols-studio-field textarea:focus-visible,.qols-studio-field select:focus-visible{outline:none;border-color:var(--dsw-alias-state-business-primary)}",
-      ".qols-studio-field textarea{height:auto;min-height:132px;padding:8px;line-height:18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}",
-      ".qols-studio-note{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family)}",
-      ".qols-studio-preview{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;padding:10px 12px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}",
+      ".qols-studio-field input:disabled,.qols-studio-field textarea:disabled,.qols-studio-field select:disabled{opacity:.55;cursor:default}",
+      ".qols-studio-field textarea{height:auto;min-height:120px;padding:10px 12px;line-height:18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}",
+      ".qols-studio-field textarea.qols-studio-textarea-persona{min-height:130px;line-height:19px;font-family:var(--dsw-font-family)}",
+      ".qols-studio-field textarea.qols-studio-textarea-compact{min-height:76px;line-height:18px;font-family:var(--dsw-font-family)}",
+      ".qols-studio-note{padding:8px 10px;border-radius:var(--dsw-radius-sm)}",
+      ".qols-studio-note.qols-dialog-ok{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 8%,transparent)}",
+      ".qols-studio-note.qols-dialog-error{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent)}",
+      ".qols-studio-preview{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:18px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;padding:12px 14px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}",
       ".qols-studio-preview:empty{display:none}",
-      ".qols-studio-enabled{display:flex;align-items:center;gap:8px;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}",
-      ".qols-studio-enabled input{width:16px;height:16px;margin:0;accent-color:var(--dsw-alias-brand-primary)}",
-      ".qols-studio-empty{padding:4px 0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}",
-      ".qols-instruction{display:flex;flex-direction:column;gap:10px;min-height:0}",
-      ".qols-instruction textarea{width:100%;min-height:340px;flex:1 1 auto;resize:vertical;padding:10px 12px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:19px;tab-size:2}",
-      ".qols-instruction textarea:focus{outline:none;border-color:var(--dsw-alias-border-l3)}",
-      ".qols-instruction-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}",
+      ".qols-studio-enabled{display:flex;align-items:center;gap:8px;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);min-width:0}",
+      ".qols-studio-enabled input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--dsw-alias-brand-primary)}",
+      ".qols-studio-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:28px 16px;border:0.5px dashed var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-lg);text-align:center;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);line-height:18px}",
+      ".qols-studio-empty-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);border:0.5px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-tertiary)}",
+      ".qols-studio-empty-icon svg{width:17px;height:17px;display:block}",
+      ".qols-studio-empty-text{max-width:44ch}",
+      ".qols-studio-skeleton{display:flex;flex-direction:column;gap:10px}",
+      ".qols-studio-skeleton span{display:block;height:46px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-skeleton)}",
+      ".qols-studio-skeleton span:nth-child(2){width:88%}",
+      ".qols-studio-skeleton span:nth-child(3){width:70%}",
+      ".qols-instruction{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1 1 auto}",
+      ".qols-instruction textarea{width:100%;min-height:300px;flex:1 1 auto;resize:none;padding:14px 16px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:19px;tab-size:2}",
+      ".qols-instruction textarea:focus{outline:none;border-color:var(--dsw-alias-state-business-primary)}",
+      ".qols-instruction-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}",
       ".qols-instruction-foot .qols-studio-hint{flex:1 1 200px}",
-      "@media (max-width:560px){.qols-dialog-overlay{padding:12px}.qols-dialog{width:calc(100vw - 24px)}.qols-studio-dialog{height:calc(100vh - 24px);max-height:calc(100vh - 24px)}.qols-studio[data-embedded=\"true\"]{padding:0 16px 16px}.qols-studio-head-actions{width:100%;margin-left:0}.qols-studio-head-actions .qols-studio-button{flex:1 1 auto}.qols-studio-search{flex:1 1 100%;max-width:none}.qols-studio-tab{padding:0 4px}}",
+      ".qols-studio-dialog{width:min(1120px,calc(100vw - 48px));height:clamp(520px,84vh,820px);max-height:calc(100vh - 48px)}",
+      ".qols-studio-dialog .qols-dialog-body{padding:0;overflow:hidden;min-height:0;flex:1 1 auto;display:flex}",
+      ".qols-studio-dialog-head{align-items:flex-start;gap:12px;padding:18px 14px 16px 22px;border-bottom:0.5px solid var(--dsw-alias-border-l1);flex:none}",
+      ".qols-studio-dialog-mark{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;border-radius:var(--dsw-radius-md);border:0.5px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary)}",
+      ".qols-studio-dialog-mark svg{width:18px;height:18px;display:block}",
+      ".qols-studio-dialog-heading{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}",
+      ".qols-studio-dialog .qols-dialog-title{font:var(--dsw-font-s-strong-14);font-family:var(--dsw-font-family);font-weight:500;line-height:20px;color:var(--dsw-alias-label-primary)}",
+      ".qols-studio-dialog-subtitle{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-secondary);max-width:76ch}",
+      ".qols-studio-dialog-head .qols-dialog-close{margin-top:-2px}",
+      "@media (max-width:760px){.qols-studio-dialog{width:calc(100vw - 48px);max-height:calc(100vh - 48px)}.qols-studio-dialog-head{padding:14px 12px 12px 16px}.qols-studio-shell{display:flex;flex-direction:column;max-width:100%}.qols-studio-nav{width:100%;max-width:100%;padding:8px 10px;border-right:0;border-bottom:0.5px solid var(--dsw-alias-border-l1);flex:none}.qols-studio-pane{width:100%;max-width:100%}.qols-studio-tabs{flex-direction:row;flex-wrap:wrap;gap:4px;max-width:100%}.qols-studio-tab{width:auto;flex:1 1 auto;padding:6px 10px;gap:8px}.qols-studio-tab-hint{display:none}.qols-studio-tab-icon{width:24px;height:24px}.qols-studio-head{padding:14px 16px 12px}.qols-studio-body{padding:12px 16px 16px;max-width:100%}.qols-studio-toolbar{width:100%;justify-content:flex-start}.qols-studio-search{flex:1 1 180px}}",
+      "@media (max-width:560px){.qols-dialog-overlay{padding:8px}.qols-dialog{width:calc(100vw - 16px)}.qols-studio-dialog{width:calc(100vw - 16px);height:calc(100vh - 16px);max-height:calc(100vh - 16px)}.qols-studio-dialog-subtitle{display:none}.qols-studio-dialog-head{gap:8px;padding:12px}.qols-studio-dialog-mark{width:30px;height:30px}.qols-studio-nav{padding:8px}.qols-studio-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.qols-studio-tab{width:auto;padding:6px 8px;gap:7px}.qols-studio-tab:last-child{grid-column:1/-1}.qols-studio-head{padding:12px 12px 10px;gap:10px}.qols-studio-toolbar{width:100%;gap:6px}.qols-studio-toolbar .qols-studio-button{flex:1 1 auto}.qols-studio-search{flex:1 1 100%;max-width:none}.qols-studio-body{padding:10px 12px 14px}.qols-studio-row{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px}.qols-studio-row .qols-studio-actions{justify-content:flex-end;flex-wrap:wrap}.qols-studio-form-grid{grid-template-columns:minmax(0,1fr)}.qols-studio-form{padding:12px}.qols-studio-row>.qols-studio-form{margin-top:4px;padding:12px}.qols-studio-form-actions{flex-wrap:wrap}.qols-studio-form-actions .qols-studio-button{flex:1 1 auto}}",
       ".qols-row-glyph{display:inline-flex;align-items:center;justify-content:center}",
       "button[data-qols-row=\"true\"]{flex:none}",
       "button[data-qols-row=\"true\"][data-qols-open=\"true\"]{background-color:var(--dsw-alias-interactive-bg-hover)}",
@@ -1425,12 +1527,46 @@ window.__ModuleLoader__.load({
     }
 
     const STUDIO_TABS = [
-      { id: 'skills', label: 'studioTabSkills' },
-      { id: 'commands', label: 'studioTabCommands' },
-      { id: 'rules', label: 'studioTabRules' },
-      { id: 'agents', label: 'studioTabAgents' },
-      { id: 'instruction', label: 'studioTabInstruction' },
+      { id: 'skills', label: 'studioTabSkills', hint: 'studioTabSkillsHint', desc: 'studioTabSkillsDesc' },
+      { id: 'commands', label: 'studioTabCommands', hint: 'studioTabCommandsHint', desc: 'studioTabCommandsDesc' },
+      { id: 'rules', label: 'studioTabRules', hint: 'studioTabRulesHint', desc: 'studioTabRulesDesc' },
+      { id: 'agents', label: 'studioTabAgents', hint: 'studioTabAgentsHint', desc: 'studioTabAgentsDesc' },
+      { id: 'instruction', label: 'studioTabInstruction', hint: 'studioTabInstructionHint', desc: 'studioTabInstructionDesc' },
     ]
+
+    const STUDIO_TAB_GLYPHS = {
+      skills: ['path', { d: 'M8 1.8l1.8 3.8 4.2.6-3 3 .7 4.2L8 11.4 4.3 13.4 5 9.2 2 6.2l4.2-.6L8 1.8z' }],
+      commands: ['path', { d: 'M3.2 4.6 6.4 8l-3.2 3.4M8.4 11.6h4.4' }],
+      rules: ['path', { d: 'M5.5 4.2h7.3M5.5 8h7.3M5.5 11.8h7.3M2.6 4.2h.1M2.6 8h.1M2.6 11.8h.1' }],
+      agents: ['path', { d: 'M8 8.1a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2zM2.9 13.4c.6-2.3 2.6-3.6 5.1-3.6s4.5 1.3 5.1 3.6' }],
+      instruction: ['path', { d: 'M4 2.2h4.8L12 5.4v8.4H4V2.2zM8.8 2.2v3.2H12M6 8.2h4M6 10.8h4' }],
+    }
+
+    /** Small stroke glyph per Studio tab; no external icon dependency. */
+    function StudioTabIcon(props) {
+      const id = props !== null && typeof props === 'object' && typeof props.id === 'string' ? props.id : 'skills'
+      const glyph = STUDIO_TAB_GLYPHS[id] ?? STUDIO_TAB_GLYPHS.skills
+      return h('svg', {
+        viewBox: '0 0 16 16',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: '1.4',
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+        focusable: 'false',
+      }, h(glyph[0], glyph[1]))
+    }
+
+    /** Shared empty / no-match block with the tab glyph. */
+    function StudioEmpty(props) {
+      const icon = props !== null && typeof props === 'object' && typeof props.icon === 'string' ? props.icon : 'skills'
+      const text = props !== null && typeof props === 'object' && typeof props.text === 'string' ? props.text : ''
+      return h('div', { className: 'qols-studio-empty' },
+        h('span', { className: 'qols-studio-empty-icon', 'aria-hidden': 'true' }, h(StudioTabIcon, { id: icon })),
+        h('span', { className: 'qols-studio-empty-text' }, text),
+      )
+    }
 
     /** Questionnaire the new Session starts with, one per Studio section. */
     function studioChatPrompt(tab) {
@@ -1533,55 +1669,70 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const form = draft === null ? null : h('div', { className: 'qols-studio-form' },
-        h('label', { className: 'qols-studio-field' }, t('studioName'),
-          h('input', {
-            type: 'text',
-            value: draft.name,
-            disabled: draft.editing === true || busy,
-            placeholder: 'my-command',
-            onChange: (event) => patch('name', event.target.value),
-          }),
+      const form = draft === null ? null : h('div', {
+        className: 'qols-studio-form',
+        'data-editing': draft.editing === true ? 'true' : 'false',
+      },
+        h('div', { className: 'qols-studio-form-head' },
+          h('span', { className: 'qols-studio-form-title' },
+            draft.editing === true ? (t('studioEdit') + ' · /' + draft.name) : t('studioCmdNew')),
         ),
-        h('label', { className: 'qols-studio-field' }, t('studioDescription'),
-          h('input', {
-            type: 'text',
-            value: draft.description,
-            disabled: busy,
-            onChange: (event) => patch('description', event.target.value),
-          }),
-        ),
-        h('label', { className: 'qols-studio-field' }, t('studioCmdType'),
-          h('select', {
-            value: draft.type,
-            disabled: busy,
-            onChange: (event) => patch('type', event.target.value),
-          },
-            h('option', { value: 'prompt' }, t('studioCmdPrompt')),
-            h('option', { value: 'tier' }, t('studioCmdTier')),
-            h('option', { value: 'say' }, t('studioCmdSay')),
-          ),
-        ),
-        draft.type === 'tier'
-          ? h('label', { className: 'qols-studio-field' }, t('studioCmdTierValue'),
-            h('select', {
-              value: draft.tier,
-              disabled: busy,
-              onChange: (event) => patch('tier', event.target.value),
-            },
-              h('option', { value: 'eco' }, 'Eco'),
-              h('option', { value: 'standard' }, 'Standard'),
-              h('option', { value: 'deep' }, 'Deep'),
-            ),
-          )
-          : h('label', { className: 'qols-studio-field' }, t('studioCmdText'),
-            h('textarea', {
-              value: draft.text,
-              disabled: busy,
-              onChange: (event) => patch('text', event.target.value),
+        h('div', { className: 'qols-studio-form-grid' },
+          h('label', { className: 'qols-studio-field' }, t('studioName'),
+            h('input', {
+              type: 'text',
+              value: draft.name,
+              disabled: draft.editing === true || busy,
+              placeholder: 'my-command',
+              onChange: (event) => patch('name', event.target.value),
             }),
           ),
-        h('div', { className: 'qols-studio-actions' },
+          h('label', { className: 'qols-studio-field' }, t('studioDescription'),
+            h('input', {
+              type: 'text',
+              value: draft.description,
+              disabled: busy,
+              onChange: (event) => patch('description', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field' }, t('studioCmdType'),
+            h('select', {
+              value: draft.type,
+              disabled: busy,
+              onChange: (event) => patch('type', event.target.value),
+            },
+              h('option', { value: 'prompt' }, t('studioCmdPrompt')),
+              h('option', { value: 'tier' }, t('studioCmdTier')),
+              h('option', { value: 'say' }, t('studioCmdSay')),
+            ),
+          ),
+          draft.type === 'tier'
+            ? h('label', { className: 'qols-studio-field' }, t('studioCmdTierValue'),
+              h('select', {
+                value: draft.tier,
+                disabled: busy,
+                onChange: (event) => patch('tier', event.target.value),
+              },
+                h('option', { value: 'eco' }, 'Eco'),
+                h('option', { value: 'standard' }, 'Standard'),
+                h('option', { value: 'deep' }, 'Deep'),
+              ),
+            )
+            : h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioCmdText'),
+              h('textarea', {
+                value: draft.text,
+                disabled: busy,
+                onChange: (event) => patch('text', event.target.value),
+              }),
+            ),
+        ),
+        h('div', { className: 'qols-studio-actions qols-studio-form-actions' },
+          h('button', {
+            type: 'button',
+            className: 'qols-studio-button',
+            disabled: busy,
+            onClick: () => setDraft(null),
+          }, t('studioCancel')),
           h('button', {
             type: 'button',
             className: 'qols-studio-button',
@@ -1589,22 +1740,20 @@ window.__ModuleLoader__.load({
             disabled: busy,
             onClick: () => { void save() },
           }, t('studioSave')),
-          h('button', {
-            type: 'button',
-            className: 'qols-studio-button',
-            disabled: busy,
-            onClick: () => setDraft(null),
-          }, t('studioCancel')),
         ),
       )
 
       const rows = visible.length === 0
-        ? h('div', { className: 'qols-studio-empty' }, commands.length === 0 ? t('studioCmdEmpty') : t('studioNoMatches'))
+        ? h(StudioEmpty, { icon: 'commands', text: commands.length === 0 ? t('studioCmdEmpty') : t('studioNoMatches') })
         : h('div', { className: 'qols-studio-list' }, visible.map((command) => {
           const action = command.action !== null && typeof command.action === 'object' ? command.action : {}
           const summary = action.type === 'tier' ? `tier → ${action.tier}` : String(action.text ?? '')
           const editing = draft !== null && draft.editing === true && draft.name === command.name
-          return h('div', { key: command.name, className: 'qols-studio-row' },
+          return h('div', {
+            key: command.name,
+            className: 'qols-studio-row',
+            'data-editing': editing === true ? 'true' : 'false',
+          },
             h('div', { className: 'qols-studio-main' },
               h('div', { className: 'qols-studio-line' },
                 h('span', { className: 'qols-studio-name' }, `/${command.name}`),
@@ -1653,7 +1802,9 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'qols-studio-commands' },
         h('div', { className: 'qols-studio-hint' }, t('studioCmdHint')),
         h('div', { className: 'qols-studio-hint' }, t('studioCmdArgs')),
-        note !== null ? h('div', { className: note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error' }, note.text) : null,
+        note !== null ? h('div', {
+          className: (note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error') + ' qols-studio-note',
+        }, note.text) : null,
         state.draft !== null && state.draft.editing !== true ? state.form : null,
         state.rows,
       )
@@ -1753,64 +1904,74 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const form = draft === null ? null : h('div', { className: 'qols-studio-form' },
-        h('label', { className: 'qols-studio-field' }, t('studioName'),
-          h('input', {
-            type: 'text',
-            value: draft.name,
-            disabled: draft.editing === true || busy,
-            placeholder: 'my-rule',
-            onChange: (event) => patch('name', event.target.value),
-          }),
+      const form = draft === null ? null : h('div', {
+        className: 'qols-studio-form',
+        'data-editing': draft.editing === true ? 'true' : 'false',
+      },
+        h('div', { className: 'qols-studio-form-head' },
+          h('span', { className: 'qols-studio-form-title' },
+            draft.editing === true ? (t('studioEdit') + ' · ' + draft.source + '/' + draft.name) : t('studioRuleNew')),
         ),
-        h('label', { className: 'qols-studio-field' }, t('studioDescription'),
-          h('input', {
-            type: 'text',
-            value: draft.description,
-            disabled: busy,
-            onChange: (event) => patch('description', event.target.value),
-          }),
-        ),
-        h('label', { className: 'qols-studio-field' }, t('studioSource'),
-          h('select', {
-            value: draft.source,
-            disabled: draft.editing === true || busy,
-            onChange: (event) => patch('source', event.target.value),
-          },
-            h('option', { value: 'project' }, t('studioProject')),
-            h('option', { value: 'user' }, t('studioUser')),
+        h('div', { className: 'qols-studio-form-grid' },
+          h('label', { className: 'qols-studio-field' }, t('studioName'),
+            h('input', {
+              type: 'text',
+              value: draft.name,
+              disabled: draft.editing === true || busy,
+              placeholder: 'my-rule',
+              onChange: (event) => patch('name', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field' }, t('studioDescription'),
+            h('input', {
+              type: 'text',
+              value: draft.description,
+              disabled: busy,
+              onChange: (event) => patch('description', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field' }, t('studioSource'),
+            h('select', {
+              value: draft.source,
+              disabled: draft.editing === true || busy,
+              onChange: (event) => patch('source', event.target.value),
+            },
+              h('option', { value: 'project' }, t('studioProject')),
+              h('option', { value: 'user' }, t('studioUser')),
+            ),
+          ),
+          h('label', { className: 'qols-studio-enabled' },
+            h('input', {
+              type: 'checkbox',
+              checked: draft.enabled !== false,
+              disabled: busy,
+              onChange: (event) => patch('enabled', event.target.checked),
+            }),
+            h('span', null, t('studioRuleEnabled')),
+          ),
+          h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioBody'),
+            h('textarea', {
+              value: draft.body,
+              disabled: busy,
+              onChange: (event) => patch('body', event.target.value),
+            }),
           ),
         ),
-        h('label', { className: 'qols-studio-enabled' },
-          h('input', {
-            type: 'checkbox',
-            checked: draft.enabled !== false,
-            disabled: busy,
-            onChange: (event) => patch('enabled', event.target.checked),
-          }),
-          h('span', null, t('studioRuleEnabled')),
-        ),
-        h('label', { className: 'qols-studio-field' }, t('studioBody'),
-          h('textarea', {
-            value: draft.body,
-            disabled: busy,
-            onChange: (event) => patch('body', event.target.value),
-          }),
-        ),
-        h('div', { className: 'qols-studio-actions' },
-          h('button', { type: 'button', className: 'qols-studio-button', 'data-primary': 'true', disabled: busy, onClick: () => { void save() } }, t('studioSave')),
+        h('div', { className: 'qols-studio-actions qols-studio-form-actions' },
           h('button', { type: 'button', className: 'qols-studio-button', disabled: busy, onClick: () => setDraft(null) }, t('studioCancel')),
+          h('button', { type: 'button', className: 'qols-studio-button', 'data-primary': 'true', disabled: busy, onClick: () => { void save() } }, t('studioSave')),
         ),
       )
 
       const rows = visible.length === 0
-        ? h('div', { className: 'qols-studio-empty' }, rules.length === 0 ? t('studioRuleEmpty') : t('studioNoMatches'))
+        ? h(StudioEmpty, { icon: 'rules', text: rules.length === 0 ? t('studioRuleEmpty') : t('studioNoMatches') })
         : h('div', { className: 'qols-studio-list' }, visible.map((rule) => {
           const rowKey = `${rule.source}:${rule.name}`
           const editing = draft !== null && draft.editing === true && draft.name === rule.name && draft.source === rule.source
           return h('div', {
             key: rowKey,
             className: 'qols-studio-row',
+            'data-editing': editing === true ? 'true' : 'false',
           },
             h('div', { className: 'qols-studio-main' },
               h('div', { className: 'qols-studio-line' },
@@ -1860,9 +2021,11 @@ window.__ModuleLoader__.load({
       const note = state.note
       return h('div', { className: 'qols-studio-commands' },
         h('div', { className: 'qols-studio-hint' }, t('studioRuleHint')),
-        note !== null ? h('div', { className: note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error' }, note.text) : null,
+        note !== null ? h('div', {
+          className: (note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error') + ' qols-studio-note',
+        }, note.text) : null,
         state.preview !== ''
-          ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+          ? h('div', { className: 'qols-studio-preview-block' },
             h('div', { className: 'qols-studio-hint' }, t('studioRulePreview')),
             h('pre', { className: 'qols-studio-preview' }, state.preview),
           )
@@ -1873,17 +2036,18 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Agents tab: which presets the harness assembled, plus a generator for a
-     * profile patch entry. The host owns validation; the client only edits a
-     * form and copies the resulting YAML.
+     * Agents tab: the composed preset roster plus studio-managed agents.
+     * Managed agents are created/updated via POST (registered live through
+     * agentPresets.register) and deleted via DELETE; the form edits persona
+     * prose, capabilities and extra plugin packages. The host owns validation.
      */
     function useAgents(query) {
       const [data, setData] = React.useState(null)
       const [draft, setDraft] = React.useState(null)
-      const [snippet, setSnippet] = React.useState('')
       const [detail, setDetail] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const [note, setNote] = React.useState(null)
+      const [confirming, setConfirming] = useConfirmKey()
 
       const load = React.useCallback(async () => {
         try {
@@ -1898,19 +2062,47 @@ window.__ModuleLoader__.load({
       const presets = data !== null && Array.isArray(data.presets) ? data.presets : []
       const visible = searchFilter(presets, query, (preset) => [preset.id, preset.name, preset.description])
       const available = data !== null && data.available === true
-      const profile = data !== null && data.patch !== null && typeof data.patch === 'object' ? data.patch : null
+      const managed = data !== null && Array.isArray(data.managed) ? data.managed : []
+      const managedById = new Map(managed.map((agent) => [agent.id, agent]))
+      const catalog = data !== null && Array.isArray(data.catalog) ? data.catalog : []
+
+      function defaultCaps() {
+        const caps = {}
+        for (const entry of catalog) caps[entry.key] = entry.default === true
+        return caps
+      }
 
       function startNew() {
         setNote(null)
-        setSnippet('')
-        setDraft({ id: '', name: '', description: '', order: '', plugins: '', makeDefault: false })
+        setDraft({ mode: 'create', id: '', name: '', description: '', order: '', persona: '', caps: defaultCaps(), extra: '' })
+      }
+
+      function startEdit(agent) {
+        setNote(null)
+        const caps = {}
+        for (const entry of catalog) caps[entry.key] = false
+        for (const key of Array.isArray(agent.caps) ? agent.caps : []) caps[key] = true
+        setDraft({
+          mode: 'edit',
+          id: agent.id,
+          name: typeof agent.name === 'string' ? agent.name : '',
+          description: typeof agent.description === 'string' ? agent.description : '',
+          order: agent.order === null || agent.order === undefined ? '' : String(agent.order),
+          persona: typeof agent.persona === 'string' ? agent.persona : '',
+          caps,
+          extra: Array.isArray(agent.extra) ? agent.extra.join('\n') : '',
+        })
       }
 
       function patchField(field, value) {
         setDraft((current) => (current === null ? current : { ...current, [field]: value }))
       }
 
-      async function build() {
+      function toggleCap(key, checked) {
+        setDraft((current) => (current === null ? current : { ...current, caps: { ...current.caps, [key]: checked } }))
+      }
+
+      async function save() {
         if (draft === null) return
         setBusy(true)
         setNote(null)
@@ -1920,23 +2112,51 @@ window.__ModuleLoader__.load({
             name: draft.name,
             description: draft.description,
             order: draft.order,
-            plugins: draft.plugins.split('\n').map((line) => line.trim()).filter((line) => line !== ''),
-            makeDefault: draft.makeDefault === true,
+            persona: draft.persona,
+            caps: Object.keys(draft.caps).filter((key) => draft.caps[key] === true),
+            extra: draft.extra.split('\n').map((line) => line.trim()).filter((line) => line !== ''),
           })
-          setSnippet(payload !== null && typeof payload.snippet === 'string' ? payload.snippet : '')
-          setNote({ kind: 'ok', text: t('studioAgentReady') })
+          const registration = payload !== null && payload.registration !== null && typeof payload.registration === 'object' ? payload.registration : null
+          if (registration !== null && registration.state === 'failed') {
+            setNote({ kind: 'error', text: `${t('studioAgentFailedLoad')}: ${registration.error ?? ''}` })
+          } else {
+            setNote({ kind: 'ok', text: t(draft.mode === 'edit' ? 'studioAgentUpdated' : 'studioAgentSaved') })
+          }
+          setDraft(null)
+          await load()
         } catch (failure) {
-          setSnippet('')
           setNote({ kind: 'error', text: `${t('studioFailed')}: ${messageOf(failure)}` })
         } finally {
           setBusy(false)
         }
       }
 
-      async function copy() {
-        if (snippet === '') return
+      async function remove(id) {
+        setBusy(true)
         try {
-          await navigator.clipboard.writeText(snippet)
+          const response = await fetch(`${STUDIO_AGENTS_ROUTE}?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: { accept: 'application/json' },
+          })
+          const payload = await response.json().catch(() => null)
+          if (!response.ok) {
+            throw new Error(payload !== null && typeof payload.error === 'string' ? payload.error : `HTTP ${response.status}`)
+          }
+          setConfirming('')
+          setNote({ kind: 'ok', text: t('studioAgentDeleted') })
+          await load()
+        } catch (failure) {
+          setNote({ kind: 'error', text: `${t('studioFailed')}: ${messageOf(failure)}` })
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      async function copyComposition() {
+        if (detail === null || detail.content === '') return
+        try {
+          await navigator.clipboard.writeText(detail.content)
           setNote({ kind: 'ok', text: t('studioAgentCopied') })
         } catch (failure) {
           setNote({ kind: 'error', text: messageOf(failure) })
@@ -1965,74 +2185,97 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const form = draft === null ? null : h('div', { className: 'qols-studio-form' },
-        h('label', { className: 'qols-studio-field' }, t('studioAgentId'),
-          h('input', {
-            type: 'text',
-            value: draft.id,
-            disabled: busy,
-            placeholder: 'my-preset',
-            onChange: (event) => patchField('id', event.target.value),
-          }),
+      const form = draft === null ? null : h('div', {
+        className: 'qols-studio-form',
+        'data-editing': draft.mode === 'edit' ? 'true' : 'false',
+      },
+        h('div', { className: 'qols-studio-form-head' },
+          h('span', { className: 'qols-studio-form-title' },
+            draft.mode === 'edit' ? (t('studioEdit') + ' · ' + draft.id) : t('studioAgentNew')),
         ),
-        h('label', { className: 'qols-studio-field' }, t('studioName'),
-          h('input', {
-            type: 'text',
-            value: draft.name,
-            disabled: busy,
-            onChange: (event) => patchField('name', event.target.value),
-          }),
+        h('div', { className: 'qols-studio-form-grid' },
+          h('label', { className: 'qols-studio-field' }, t('studioAgentId'),
+            h('input', {
+              type: 'text',
+              value: draft.id,
+              disabled: busy || draft.mode === 'edit',
+              placeholder: 'my-expert',
+              onChange: (event) => patchField('id', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field' }, t('studioName'),
+            h('input', {
+              type: 'text',
+              value: draft.name,
+              disabled: busy,
+              onChange: (event) => patchField('name', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioDescription'),
+            h('input', {
+              type: 'text',
+              value: draft.description,
+              disabled: busy,
+              onChange: (event) => patchField('description', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field' }, t('studioAgentOrder'),
+            h('input', {
+              type: 'text',
+              inputMode: 'numeric',
+              value: draft.order,
+              disabled: busy,
+              placeholder: '5',
+              onChange: (event) => patchField('order', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioAgentPersona'),
+            h('textarea', {
+              className: 'qols-studio-textarea-persona',
+              value: draft.persona,
+              disabled: busy,
+              placeholder: 'You are a meticulous code reviewer…',
+              onChange: (event) => patchField('persona', event.target.value),
+            }),
+          ),
+          h('div', { className: 'qols-studio-hint qols-studio-field-wide' }, t('studioAgentPersonaHint')),
+          h('div', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioAgentCaps'),
+            h('div', { className: 'qols-studio-checks' },
+              catalog.map((entry) => h('label', { key: entry.key, className: 'qols-studio-enabled' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: draft.caps[entry.key] === true,
+                  disabled: busy,
+                  onChange: (event) => toggleCap(entry.key, event.target.checked),
+                }),
+                t(`studioAgentCap_${entry.key}`),
+              )),
+            ),
+          ),
+          h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioAgentExtra'),
+            h('textarea', {
+              className: 'qols-studio-textarea-compact',
+              value: draft.extra,
+              disabled: busy,
+              placeholder: '@deepseek-ai/dsh-tool-jobs\n@deepseek-ai/dsh-present',
+              onChange: (event) => patchField('extra', event.target.value),
+            }),
+          ),
         ),
-        h('label', { className: 'qols-studio-field' }, t('studioDescription'),
-          h('input', {
-            type: 'text',
-            value: draft.description,
-            disabled: busy,
-            onChange: (event) => patchField('description', event.target.value),
-          }),
-        ),
-        h('label', { className: 'qols-studio-field' }, t('studioAgentOrder'),
-          h('input', {
-            type: 'text',
-            inputMode: 'numeric',
-            value: draft.order,
-            disabled: busy,
-            placeholder: '5',
-            onChange: (event) => patchField('order', event.target.value),
-          }),
-        ),
-        h('label', { className: 'qols-studio-field' }, t('studioAgentPlugins'),
-          h('textarea', {
-            style: { minHeight: '90px' },
-            value: draft.plugins,
-            disabled: busy,
-            placeholder: '@deepseek-ai/dsh-tool-web\n@deepseek-ai/dsh-persona',
-            onChange: (event) => patchField('plugins', event.target.value),
-          }),
-        ),
-        h('label', { className: 'qols-studio-enabled' },
-          h('input', {
-            type: 'checkbox',
-            checked: draft.makeDefault === true,
-            disabled: busy,
-            onChange: (event) => patchField('makeDefault', event.target.checked),
-          }),
-          t('studioAgentDefaultCheck'),
-        ),
-        h('div', { className: 'qols-studio-actions' },
-          h('button', {
-            type: 'button',
-            className: 'qols-studio-button',
-            'data-primary': 'true',
-            disabled: busy,
-            onClick: () => { void build() },
-          }, t('studioAgentBuild')),
+        h('div', { className: 'qols-studio-actions qols-studio-form-actions' },
           h('button', {
             type: 'button',
             className: 'qols-studio-button',
             disabled: busy,
             onClick: () => { setDraft(null); setNote(null) },
           }, t('studioCancel')),
+          h('button', {
+            type: 'button',
+            className: 'qols-studio-button',
+            'data-primary': 'true',
+            disabled: busy,
+            onClick: () => { void save() },
+          }, t(draft.mode === 'edit' ? 'studioAgentSaveEdit' : 'studioAgentSave')),
         ),
       )
 
@@ -2041,77 +2284,88 @@ window.__ModuleLoader__.load({
         visible,
         total: presets.length,
         available,
-        profile,
+        managedById,
         draft,
-        snippet,
         detail,
         busy,
         note,
+        confirming,
+        setConfirming,
         startNew,
-        build,
-        copy,
+        startEdit,
+        save,
+        remove,
+        copyComposition,
         showPreset,
         form,
-        cancel: () => { setDraft(null); setSnippet('') },
+        cancel: () => { setDraft(null) },
       }
     }
 
-    /** Agents tab body: availability, generated entry, patch location and presets. */
+    /** Agents tab body: live expert creation, the composed roster, compositions. */
     function AgentsView(state) {
-      const profile = state.profile
-      const where = profile !== null && typeof profile.patchFile === 'string' ? profile.patchFile : null
       return h('div', { className: 'qols-studio-commands' },
         h('div', { className: 'qols-studio-hint' }, t('studioAgentHint')),
         state.available !== true ? h('div', { className: 'qols-studio-roots' }, t('studioAgentUnavailable')) : null,
-        state.note !== null ? h('div', { className: state.note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error' }, state.note.text) : null,
-        state.snippet !== ''
-          ? h('div', { className: 'qols-studio-form' },
-            h('div', { className: 'qols-studio-hint' }, t('studioAgentSnippet')),
-            h('pre', { className: 'qols-studio-preview' }, state.snippet),
-            h('div', { className: 'qols-studio-actions' },
-              h('button', {
-                type: 'button',
-                className: 'qols-studio-button',
-                onClick: () => { void state.copy() },
-              }, t('studioAgentCopy')),
-            ),
-          )
-          : null,
-        h('div', { className: 'qols-studio-roots' }, `${t('studioAgentWhere')}: ${where ?? t('studioAgentNoProfile')}`),
-        h('div', { className: 'qols-studio-hint' }, t('studioAgentRestart')),
+        state.note !== null ? h('div', {
+          className: (state.note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error') + ' qols-studio-note',
+        }, state.note.text) : null,
         state.form,
         state.presets.length === 0
-          ? h('div', { className: 'qols-studio-empty' }, state.total === 0 ? t('studioAgentEmpty') : t('studioNoMatches'))
-          : h('div', { className: 'qols-studio-list' }, state.presets.map((preset) => h('div', { key: preset.id },
-            h('div', { className: 'qols-studio-row' },
-              h('div', { className: 'qols-studio-main' },
-                h('div', { className: 'qols-studio-line' },
-                  h('span', { className: 'qols-studio-name' }, preset.id),
-                  preset.isDefault === true
-                    ? h('span', { className: 'qols-studio-badge', 'data-source': 'registered' }, t('studioAgentDefaultBadge'))
-                    : null,
-                  preset.broken !== null && preset.broken !== undefined
-                    ? h('span', { className: 'qols-studio-badge', 'data-source': 'unregistered', title: preset.broken }, t('studioAgentBroken'))
+          ? h(StudioEmpty, { icon: 'agents', text: state.total === 0 ? t('studioAgentEmpty') : t('studioNoMatches') })
+          : h('div', { className: 'qols-studio-list' }, state.presets.map((preset) => {
+            const agent = state.managedById.get(preset.id) ?? null
+            return h('div', { key: preset.id, className: 'qols-studio-item' },
+              h('div', { className: 'qols-studio-row' },
+                h('div', { className: 'qols-studio-main' },
+                  h('div', { className: 'qols-studio-line' },
+                    h('span', { className: 'qols-studio-name' }, preset.id),
+                    preset.isDefault === true
+                      ? h('span', { className: 'qols-studio-badge', 'data-source': 'registered' }, t('studioAgentDefaultBadge'))
+                      : null,
+                    preset.broken !== null && preset.broken !== undefined
+                      ? h('span', { className: 'qols-studio-badge', 'data-source': 'unregistered', title: preset.broken }, t('studioAgentBroken'))
+                      : null,
+                    agent !== null
+                      ? h('span', { className: 'qols-studio-badge', 'data-source': 'registered' }, t('studioAgentManagedBadge'))
+                      : null,
+                  ),
+                  h('span', { className: 'qols-studio-desc' }, preset.description ?? preset.name ?? ''),
+                ),
+                h('span', { className: 'qols-studio-actions' },
+                  h('button', {
+                    type: 'button',
+                    className: 'qols-studio-button',
+                    disabled: state.busy,
+                    onClick: () => { void state.showPreset(preset.id) },
+                  }, state.detail !== null && state.detail.id === preset.id ? t('studioAgentHide') : t('studioAgentShow')),
+                  agent !== null
+                    ? h(RowActions, {
+                      busy: state.busy,
+                      confirming: state.confirming === preset.id,
+                      onAsk: () => state.setConfirming(preset.id),
+                      onCancel: () => state.setConfirming(''),
+                      onDelete: () => { void state.remove(preset.id) },
+                      onEdit: () => state.startEdit(agent),
+                    })
                     : null,
                 ),
-                h('span', { className: 'qols-studio-desc' }, preset.description ?? preset.name ?? ''),
               ),
-              h('span', { className: 'qols-studio-actions' },
-                h('button', {
-                  type: 'button',
-                  className: 'qols-studio-button',
-                  disabled: state.busy,
-                  onClick: () => { void state.showPreset(preset.id) },
-                }, state.detail !== null && state.detail.id === preset.id ? t('studioAgentHide') : t('studioAgentShow')),
-              ),
-            ),
-            state.detail !== null && state.detail.id === preset.id && state.detail.content !== ''
-              ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
-                h('div', { className: 'qols-studio-hint' }, t('studioAgentShow')),
-                h('pre', { className: 'qols-studio-preview' }, state.detail.content),
-              )
-              : null,
-          ))),
+              state.detail !== null && state.detail.id === preset.id && state.detail.content !== ''
+                ? h('div', { className: 'qols-studio-detail' },
+                  h('pre', { className: 'qols-studio-preview' }, state.detail.content),
+                  h('div', { className: 'qols-studio-actions' },
+                    h('button', {
+                      type: 'button',
+                      className: 'qols-studio-button',
+                      onClick: () => { void state.copyComposition() },
+                    }, t('studioAgentCopyComposition')),
+                  ),
+                )
+                : null,
+            )
+          })),
+        h('div', { className: 'qols-studio-hint' }, t('studioAgentLiveHint')),
       )
     }
 
@@ -2242,7 +2496,10 @@ window.__ModuleLoader__.load({
             onClick: () => { void save() },
           }, t('instructionSave')),
         ),
-        note !== null ? h('div', { className: note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error', role: 'status' }, note.text) : null,
+        note !== null ? h('div', {
+          className: (note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error') + ' qols-studio-note',
+          role: 'status',
+        }, note.text) : null,
         h('p', { className: 'qols-studio-hint' }, t('instructionHint')),
       )
     }
@@ -2357,59 +2614,69 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const form = draft === null ? null : h('div', { className: 'qols-studio-form' },
-        h('label', { className: 'qols-studio-field' }, t('studioName'),
-          h('input', {
-            type: 'text',
-            value: draft.name,
-            disabled: draft.editing === true || busy,
-            placeholder: 'my-skill',
-            onChange: (event) => patch('name', event.target.value),
-          }),
+      const form = draft === null ? null : h('div', { className: 'qols-studio-form', 'data-editing': draft.editing === true ? 'true' : 'false' },
+        h('div', { className: 'qols-studio-form-head' },
+        h('span', { className: 'qols-studio-form-title' }, draft.editing === true ? (t('studioEdit') + ' · ' + draft.name) : t('studioNew')),
+          draft.source === 'project' || draft.source === 'user'
+            ? h('span', { className: 'qols-studio-badge', 'data-source': draft.source }, t(draft.source === 'project' ? 'studioProject' : 'studioUser'))
+            : null,
         ),
-        h('label', { className: 'qols-studio-field' }, t('studioDescription'),
-          h('input', {
-            type: 'text',
-            value: draft.description,
-            disabled: busy,
-            onChange: (event) => patch('description', event.target.value),
-          }),
-        ),
-        h('label', { className: 'qols-studio-field' }, t('studioWhenToUse'),
-          h('input', {
-            type: 'text',
-            value: draft.whenToUse,
-            disabled: busy,
-            onChange: (event) => patch('whenToUse', event.target.value),
-          }),
-        ),
-        h('label', { className: 'qols-studio-field' }, t('studioSource'),
-          h('select', {
-            value: draft.source,
-            disabled: draft.editing === true || busy,
-            onChange: (event) => patch('source', event.target.value),
-          },
-            h('option', { value: 'project', disabled: project === null || project.available !== true }, t('studioProject')),
-            h('option', { value: 'user' }, t('studioUser')),
+        h('div', { className: 'qols-studio-form-grid' },
+          h('label', { className: 'qols-studio-field' }, t('studioName'),
+            h('input', {
+              type: 'text',
+              value: draft.name,
+              disabled: draft.editing === true || busy,
+              placeholder: 'my-skill',
+              onChange: (event) => patch('name', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field' }, t('studioDescription'),
+            h('input', {
+              type: 'text',
+              value: draft.description,
+              disabled: busy,
+              onChange: (event) => patch('description', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioWhenToUse'),
+            h('input', {
+              type: 'text',
+              value: draft.whenToUse,
+              disabled: busy,
+              onChange: (event) => patch('whenToUse', event.target.value),
+            }),
+          ),
+          h('label', { className: 'qols-studio-field' }, t('studioSource'),
+            h('select', {
+              value: draft.source,
+              disabled: draft.editing === true || busy,
+              onChange: (event) => patch('source', event.target.value),
+            },
+              h('option', { value: 'project', disabled: project === null || project.available !== true }, t('studioProject')),
+              h('option', { value: 'user' }, t('studioUser')),
+            ),
           ),
         ),
-        h('label', { className: 'qols-studio-enabled' },
-          h('input', {
-            type: 'checkbox',
-            checked: draft.disableModelInvocation !== true,
-            disabled: busy,
-            onChange: (event) => patch('disableModelInvocation', event.target.checked !== true),
-          }),
-          h('span', null, t('studioModelInvocation')),
-        ),
-        h('label', { className: 'qols-studio-enabled' },
-          h('input', {
-            type: 'checkbox',
-            checked: draft.userInvocable !== false,
-            disabled: busy,
-            onChange: (event) => patch('userInvocable', event.target.checked !== false),
-          }),
-          h('span', null, t('studioUserInvocable')),
+        h('div', { className: 'qols-studio-checks' },
+          h('label', { className: 'qols-studio-enabled' },
+            h('input', {
+              type: 'checkbox',
+              checked: draft.disableModelInvocation !== true,
+              disabled: busy,
+              onChange: (event) => patch('disableModelInvocation', event.target.checked !== true),
+            }),
+            h('span', null, t('studioModelInvocation')),
+          ),
+          h('label', { className: 'qols-studio-enabled' },
+            h('input', {
+              type: 'checkbox',
+              checked: draft.userInvocable !== false,
+              disabled: busy,
+              onChange: (event) => patch('userInvocable', event.target.checked !== false),
+            }),
+            h('span', null, t('studioUserInvocable')),
+          ),
         ),
         h('label', { className: 'qols-studio-field' }, t('studioBody'),
           h('textarea', {
@@ -2418,7 +2685,13 @@ window.__ModuleLoader__.load({
             onChange: (event) => patch('body', event.target.value),
           }),
         ),
-        h('div', { className: 'qols-studio-actions' },
+        h('div', { className: 'qols-studio-actions qols-studio-form-actions' },
+          h('button', {
+            type: 'button',
+            className: 'qols-studio-button',
+            disabled: busy,
+            onClick: () => setDraft(null),
+          }, t('studioCancel')),
           h('button', {
             type: 'button',
             className: 'qols-studio-button',
@@ -2426,25 +2699,23 @@ window.__ModuleLoader__.load({
             disabled: busy,
             onClick: () => { void save() },
           }, t('studioSave')),
-          h('button', {
-            type: 'button',
-            className: 'qols-studio-button',
-            disabled: busy,
-            onClick: () => setDraft(null),
-          }, t('studioCancel')),
         ),
       )
 
+    function emptyState(text) {
+      return h(StudioEmpty, { icon: tab, text })
+    }
+
       const rows = tab !== 'skills'
-        ? h('div', { className: 'qols-studio-empty' }, t('studioSoon'))
+        ? emptyState(t('studioSoon'))
         : skills.length === 0
-          ? h('div', { className: 'qols-studio-empty' }, t('studioEmpty'))
+          ? emptyState(t('studioEmpty'))
           : visibleSkills.length === 0
-            ? h('div', { className: 'qols-studio-empty' }, t('studioNoMatches'))
+            ? emptyState(t('studioNoMatches'))
             : h('div', { className: 'qols-studio-list' }, visibleSkills.map((skill) => {
               const rowKey = `${skill.source}:${skill.name}`
               const editing = draft !== null && draft.editing === true && draft.source === skill.source && draft.name === skill.name
-              return h('div', { key: rowKey, className: 'qols-studio-row' },
+              return h('div', { key: rowKey, className: 'qols-studio-row', 'data-editing': editing ? 'true' : 'false' },
                 h('div', { className: 'qols-studio-main' },
                   h('div', { className: 'qols-studio-line' },
                     h('span', { className: 'qols-studio-name' }, skill.name),
@@ -2473,24 +2744,27 @@ window.__ModuleLoader__.load({
       const body = tab === 'commands'
         ? h(CommandsView, commands)
         : tab === 'skills'
-          ? h(React.Fragment, null,
-            h('div', { className: 'qols-studio-roots' },
-              roots.map((root) => `${root.id}: ${root.dir ?? 'unavailable'}${root.writable === false ? ` (${t('studioReadOnly')})` : ''}`).join('  ·  '),
-            ),
-            project === null || project.available !== true
-              ? h('div', { className: 'qols-studio-roots' }, t('studioProjectUnavailable'))
-              : null,
-            note !== null ? h('div', { className: note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error' }, note.text) : null,
-            draft !== null && draft.editing !== true ? form : null,
-            rows,
-          )
+          ? data === null && draft === null
+            ? h('div', { className: 'qols-studio-skeleton', role: 'status', 'aria-label': t('studioLoading') },
+              h('span', null), h('span', null), h('span', null))
+            : h(React.Fragment, null,
+              roots.length === 0 ? null : h('div', { className: 'qols-studio-roots' },
+                roots.map((root) => `${root.id}: ${root.dir ?? 'unavailable'}${root.writable === false ? ` (${t('studioReadOnly')})` : ''}`).join('  ·  '),
+              ),
+              project === null || project.available !== true
+                ? h('div', { className: 'qols-studio-roots' }, t('studioProjectUnavailable'))
+                : null,
+              note !== null ? h('div', { className: note.kind === 'ok' ? 'qols-dialog-ok qols-studio-note' : 'qols-dialog-error qols-studio-note', role: 'status' }, note.text) : null,
+              draft !== null && draft.editing !== true ? h('div', { className: 'qols-studio-new-form' }, form) : null,
+              rows,
+            )
           : tab === 'rules'
             ? h(RulesView, rules)
             : tab === 'agents'
               ? h(AgentsView, agents)
-              : tab === 'instruction'
-                ? h(InstructionView, null)
-                : h('div', { className: 'qols-studio-empty' }, t('studioSoon'))
+        : tab === 'instruction'
+          ? h(InstructionView, null)
+          : h(StudioEmpty, { icon: tab, text: t('studioSoon') })
 
       const tabBusy = tab === 'skills' ? busy : tab === 'commands' ? commands.busy : tab === 'rules' ? rules.busy : tab === 'agents' ? agents.busy : false
       const tabDraft = tab === 'skills' ? draft !== null : tab === 'commands' ? commands.draft !== null : tab === 'rules' ? rules.draft !== null : tab === 'agents' ? agents.draft !== null : false
@@ -2523,7 +2797,7 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'qols-studio-button',
                 'data-primary': 'true',
-                disabled: agents.busy || agents.draft !== null,
+                disabled: agents.busy || agents.draft !== null || agents.available !== true,
                 onClick: agents.startNew,
               }, t('studioAgentNew'))
               : null
@@ -2534,51 +2808,107 @@ window.__ModuleLoader__.load({
         if (opened === true && onClose !== null) onClose()
       }
 
+      const activeTab = STUDIO_TABS.find((entry) => entry.id === tab) ?? STUDIO_TABS[0]
+      function switchTab(next, focus) {
+        setTab(next)
+        setQuery('')
+        setNote(null)
+        if (focus === true && typeof document !== 'undefined') {
+          const button = document.querySelector(`.qols-studio-tab[data-tab="${next}"]`)
+          if (button !== null && typeof button.focus === 'function') button.focus()
+        }
+      }
+      function onTabKeyDown(event) {
+        const key = event.key
+        if (key !== 'ArrowDown' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowLeft' && key !== 'Home' && key !== 'End') return
+        const index = STUDIO_TABS.findIndex((entry) => entry.id === tab)
+        const from = index < 0 ? 0 : index
+        const next = key === 'Home'
+          ? 0
+          : key === 'End'
+            ? STUDIO_TABS.length - 1
+            : key === 'ArrowDown' || key === 'ArrowRight'
+              ? (from + 1) % STUDIO_TABS.length
+              : (from - 1 + STUDIO_TABS.length) % STUDIO_TABS.length
+        if (typeof event.preventDefault === 'function') event.preventDefault()
+        switchTab(STUDIO_TABS[next].id, true)
+      }
+      const countNode = tab === 'skills'
+        ? h('span', { className: 'qols-studio-count' }, `${visibleSkills.length} ${t(visibleSkills.length === 1 ? 'studioCountOne' : 'studioCount')}`)
+        : tab === 'commands'
+          ? h('span', { className: 'qols-studio-count' }, `${commands.visible.length} ${t(commands.visible.length === 1 ? 'studioCmdCountOne' : 'studioCmdCount')}`)
+          : tab === 'rules'
+            ? h('span', { className: 'qols-studio-count' }, `${rules.visible.length} ${t(rules.visible.length === 1 ? 'studioRuleCountOne' : 'studioRuleCount')}`)
+            : tab === 'agents'
+              ? h('span', { className: 'qols-studio-count' }, `${agents.visible.length} ${t(agents.visible.length === 1 ? 'studioAgentCountOne' : 'studioAgentCount')}`)
+              : null
+      const toolbar = tab === 'instruction' ? null : h('div', { className: 'qols-studio-head-actions qols-studio-toolbar' },
+        h('label', { className: 'qols-studio-search' },
+          h('svg', { viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
+            h('circle', { cx: '7', cy: '7', r: '4.5', stroke: 'currentColor', strokeWidth: '1.4' }),
+            h('path', { d: 'M10.5 10.5 14 14', stroke: 'currentColor', strokeWidth: '1.4', strokeLinecap: 'round' }),
+          ),
+          h('input', {
+            type: 'search',
+            value: query,
+            placeholder: t('studioSearch'),
+            'aria-label': t('studioSearch'),
+            onChange: (event) => setQuery(event.target.value),
+          }),
+        ),
+        h('button', {
+          type: 'button',
+          className: 'qols-studio-button qols-studio-chat',
+          disabled: tabBusy || tabDraft || studioChat === null,
+          title: studioChat === null ? t('studioChatFailed') : t('studioChat'),
+          onClick: startChat,
+        }, t('studioChat')),
+        newButton,
+      )
+
       return h('section', { className: 'qols-studio', 'data-embedded': inDialog ? 'true' : 'false' },
-        h('div', { className: 'qols-studio-head' },
-          inDialog ? null : h('h4', { className: 'qols-feature-title' }, t('studioTitle')),
-          tab === 'skills' ? h('span', { className: 'qols-studio-count' }, `${visibleSkills.length} ${t(visibleSkills.length === 1 ? 'studioCountOne' : 'studioCount')}`) : null,
-          tab === 'commands' ? h('span', { className: 'qols-studio-count' }, `${commands.visible.length} ${t(commands.visible.length === 1 ? 'studioCmdCountOne' : 'studioCmdCount')}`) : null,
-          tab === 'rules' ? h('span', { className: 'qols-studio-count' }, `${rules.visible.length} ${t(rules.visible.length === 1 ? 'studioRuleCountOne' : 'studioRuleCount')}`) : null,
-          tab === 'agents' ? h('span', { className: 'qols-studio-count' }, `${agents.visible.length} ${t(agents.visible.length === 1 ? 'studioAgentCountOne' : 'studioAgentCount')}`) : null,
-          tab === 'instruction' ? null : h('div', { className: 'qols-studio-head-actions' },
-            h('label', { className: 'qols-studio-search' },
-              h('svg', { viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': 'true' },
-                h('circle', { cx: '7', cy: '7', r: '4.5', stroke: 'currentColor', strokeWidth: '1.4' }),
-                h('path', { d: 'M10.5 10.5 14 14', stroke: 'currentColor', strokeWidth: '1.4', strokeLinecap: 'round' }),
-              ),
-              h('input', {
-                type: 'search',
-                value: query,
-                placeholder: t('studioSearch'),
-                'aria-label': t('studioSearch'),
-                onChange: (event) => setQuery(event.target.value),
-              }),
-            ),
-            h('button', {
+        h('div', { className: 'qols-studio-shell' },
+          h('nav', { className: 'qols-studio-nav' },
+            h('div', { className: 'qols-studio-tabs', role: 'tablist', 'aria-label': t('studioTitle'), onKeyDown: onTabKeyDown }, STUDIO_TABS.map((entry) => h('button', {
+              key: entry.id,
               type: 'button',
-              className: 'qols-studio-button qols-studio-chat',
-              disabled: tabBusy || tabDraft || studioChat === null,
-              title: studioChat === null ? t('studioChatFailed') : t('studioChat'),
-              onClick: startChat,
-            }, t('studioChat')),
-            newButton,
+              role: 'tab',
+              id: `qols-studio-tab-${entry.id}`,
+              'aria-controls': 'qols-studio-panel',
+              className: 'qols-studio-tab',
+              'data-tab': entry.id,
+              'aria-selected': tab === entry.id ? 'true' : 'false',
+              tabIndex: tab === entry.id ? 0 : -1,
+              onClick: () => switchTab(entry.id),
+            },
+              h('span', { className: 'qols-studio-tab-icon', 'aria-hidden': true }, h(StudioTabIcon, { id: entry.id })),
+              h('span', { className: 'qols-studio-tab-copy' },
+                h('span', { className: 'qols-studio-tab-label' }, t(entry.label)),
+                h('span', { className: 'qols-studio-tab-hint' }, t(entry.hint)),
+              ),
+            ))),
+          ),
+          h('div', {
+            className: 'qols-studio-pane',
+            id: 'qols-studio-panel',
+            role: 'tabpanel',
+            'aria-labelledby': `qols-studio-tab-${tab}`,
+          },
+            h('div', { className: 'qols-studio-head' },
+              h('div', { className: 'qols-studio-heading' },
+                h('div', { className: 'qols-studio-title-row' },
+                  inDialog
+                    ? h('h3', { className: 'qols-studio-pane-title' }, t(activeTab.label))
+                    : h('h4', { className: 'qols-feature-title' }, t('studioTitle')),
+                  countNode,
+                ),
+                h('p', { className: 'qols-studio-pane-desc' }, t(activeTab.desc)),
+              ),
+              toolbar,
+            ),
+            h('div', { className: 'qols-studio-body' }, body),
           ),
         ),
-        h('div', { className: 'qols-studio-tabs', role: 'tablist', 'aria-label': t('studioTitle') }, STUDIO_TABS.map((entry) => h('button', {
-          key: entry.id,
-          type: 'button',
-          role: 'tab',
-          className: 'qols-studio-tab',
-          'aria-selected': tab === entry.id ? 'true' : 'false',
-          onClick: () => {
-            setTab(entry.id)
-            setQuery('')
-            setDraft(null)
-            setNote(null)
-          },
-        }, t(entry.label)))),
-        h('div', { className: 'qols-studio-body' }, body),
       )
     }
 
@@ -2823,8 +3153,12 @@ window.__ModuleLoader__.load({
         ref: panel,
         onClick: (event) => { event.stopPropagation() },
       },
-      h('div', { className: 'qols-dialog-head' },
-        h('div', { className: 'qols-dialog-title', id: 'qols-studio-dialog-title' }, t('studioTitle')),
+      h('div', { className: 'qols-dialog-head qols-studio-dialog-head' },
+        h('span', { className: 'qols-studio-dialog-mark', 'aria-hidden': true }, h(StudioGlyph, { size: 18 })),
+        h('div', { className: 'qols-studio-dialog-heading' },
+          h('div', { className: 'qols-dialog-title', id: 'qols-studio-dialog-title' }, t('studioTitle')),
+          h('p', { className: 'qols-studio-dialog-subtitle' }, t('studioLead')),
+        ),
         h('button', { type: 'button', className: 'qols-dialog-close', 'aria-label': t('close'), title: t('close'), onClick: onClose },
           h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' },
             h('path', { d: 'M4 4l8 8M12 4l-8 8', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linecap': 'round' }),

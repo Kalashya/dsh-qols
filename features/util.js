@@ -6,8 +6,9 @@
  * and every feature imports it.
  */
 
-import { readFileSync, renameSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { basename, dirname, join } from 'node:path'
 import { homedir } from 'node:os'
 
 export function messageOf(error) {
@@ -44,6 +45,38 @@ export function readOwnJson(file, fallback = null, log = () => {}) {
   }
 }
 
+/**
+ * Persist text through a sibling temporary file and an atomic rename.
+ *
+ * Callers get a real error when the write fails instead of a swallowed log, so
+ * an HTTP route can report 500 and the user does not believe the change was
+ * saved. The temporary name is unique per process and write, which keeps two
+ * concurrent saves of the same file from clobbering each other's temp file.
+ */
+export function writeAtomic(file, text) {
+  mkdirSync(dirname(file), { recursive: true })
+  const temporary = `${file}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`
+  let fd
+  try {
+    fd = openSync(temporary, 'wx')
+    writeSync(fd, text, null, 'utf8')
+    try {
+      fsyncSync(fd)
+    } catch {
+      // Some filesystems do not support fsync on a regular file; rename is still atomic.
+    }
+    closeSync(fd)
+    fd = undefined
+    renameSync(temporary, file)
+  } catch (error) {
+    if (fd !== undefined) {
+      try { closeSync(fd) } catch {}
+    }
+    try { unlinkSync(temporary) } catch {}
+    throw error
+  }
+}
+
 /** JSON response with no-store caching and an exact content length. */
 export function json(res, status, payload) {
   const body = JSON.stringify(payload)
@@ -55,32 +88,53 @@ export function json(res, status, payload) {
   res.end(body)
 }
 
-/** Bounded JSON body reader. Rejects on oversized or malformed input. */
+/** Bounded JSON-object body reader. Rejects on oversized, malformed or non-object input. */
 export function readJsonBody(req, limit = 64 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = []
     let size = 0
+    let settled = false
+    let tooLarge = false
+    const fail = (message, code) => {
+      if (settled) return
+      settled = true
+      const error = new Error(message)
+      error.code = code
+      reject(error)
+    }
     req.on('data', (chunk) => {
+      if (tooLarge || settled) return
       size += chunk.length
       if (size > limit) {
-        reject(new Error('request body is too large'))
-        req.destroy()
+        tooLarge = true
+        chunks.length = 0
+        // Keep draining instead of destroying the socket: the route still has
+        // to send its 400 response, and destroying first resets the connection.
+        fail('request body is too large', 'BODY_TOO_LARGE')
         return
       }
       chunks.push(chunk)
     })
     req.on('end', () => {
+      if (settled) return
       if (chunks.length === 0) {
+        settled = true
         resolve({})
         return
       }
       try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          fail('request body must be a JSON object', 'BODY_INVALID')
+          return
+        }
+        settled = true
+        resolve(parsed)
       } catch {
-        reject(new Error('request body is not valid JSON'))
+        fail('request body is not valid JSON', 'BODY_INVALID')
       }
     })
-    req.on('error', reject)
+    req.on('error', (error) => fail(messageOf(error), 'BODY_INVALID'))
   })
 }
 

@@ -7,7 +7,7 @@
  * every model call through the `llm/stream` waterfall.
  */
 
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { PRICES_CURRENCY, SETTINGS_VERSION, applyConfig, normalizeConfig, publicConfig } from './config.js'
@@ -15,7 +15,7 @@ import { UsageLedger } from './ledger.js'
 import { UsageMeter } from './meter.js'
 import { BalanceCache } from './balance.js'
 import { registerRoutes } from './routes.js'
-import { dshHome, messageOf, readOwnJson } from '../util.js'
+import { dshHome, messageOf, readOwnJson, writeAtomic } from '../util.js'
 
 export const feature = {
   id: 'usage',
@@ -35,10 +35,12 @@ export const feature = {
 
     const persist = () => {
       try {
-        mkdirSync(dir, { recursive: true })
-        writeFileSync(settingsFile, `${JSON.stringify(publicConfig(config), null, 2)}\n`, 'utf8')
+        writeAtomic(settingsFile, `${JSON.stringify(publicConfig(config), null, 2)}\n`)
       } catch (error) {
         log(`[qols-usage] could not write ${settingsFile}: ${messageOf(error)}`)
+        const failure = new Error(`could not write ${settingsFile}: ${messageOf(error)}`)
+        failure.code = 'WRITE_FAILED'
+        throw failure
       }
     }
 
@@ -46,7 +48,11 @@ export const feature = {
     // totals. Move it aside once and start the USD ledger from an empty file.
     if (loaded.storedVersion !== 0 && loaded.storedVersion !== SETTINGS_VERSION) {
       archiveLedger(dir, loaded.storedVersion, log)
-      persist()
+      try {
+        persist()
+      } catch (error) {
+        log(`[qols-usage] settings migration was not saved: ${messageOf(error)}`)
+      }
     }
 
     try {

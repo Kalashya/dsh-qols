@@ -1,5 +1,7 @@
-// Studio agents: preset listing, composition view, patch snippet and profile detection.
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+// Studio agents: preset listing, composition view, live user-agent CRUD,
+// patch snippet export and profile detection. The profile patch is a sentinel:
+// the studio must never rewrite it.
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,8 +19,9 @@ process.env.DSH_HOME = home
 
 const { feature } = await import('../features/studio/index.js')
 const { buildPresetSnippet, profileInfo } = await import('../features/studio/agents.js')
+const { UserAgentStore, UserAgentRuntime } = await import('../features/studio/user-agents.js')
 
-// --- snippet builder --------------------------------------------------------
+// --- snippet builder (export affordance, unchanged contract) ----------------
 const built = buildPresetSnippet({
   id: 'my-preset',
   name: "Bob's preset",
@@ -61,27 +64,59 @@ if (profile.active !== 'desktop') throw new Error('the profile carrying dsh-qols
 if (profile.patchFile !== patchFile) throw new Error('the patch file path is wrong: ' + profile.patchFile)
 if (profile.patchExists !== true) throw new Error('the patch file must be reported as existing')
 
-// --- route ------------------------------------------------------------------
+// --- fake registry + context ------------------------------------------------
 const routes = new Map()
 const presetRows = [
   { id: 'standard', name: 'Standard', description: 'Built-in default', order: 1 },
   { id: 'broken-one', description: 'Bad row', broken: 'plugin xyz is not installed' },
 ]
-const registry = {
-  get defaultId() { return 'standard' },
-  async list() { return presetRows },
-  async readDocument(id) {
-    if (id === 'standard') {
-      return { agentPreset: 'standard', name: 'Standard', description: 'Built-in default', content: "- id: persona\n  name: '@deepseek-ai/dsh-persona'\n" }
-    }
-    const error = new Error('agent preset not found')
-    error.code = 'agent-preset/not-found'
-    throw error
-  },
+function makeRegistry() {
+  const registered = new Map()
+  return {
+    registered,
+    get defaultId() { return 'standard' },
+    async list() {
+      return [...presetRows, ...[...registered.values()].map((definition) => ({
+        id: definition.id,
+        name: definition.name,
+        description: definition.description,
+        order: definition.order,
+      }))]
+    },
+    async register(definition) {
+      if (typeof definition?.id !== 'string' || definition.id === '') throw new Error('empty preset id')
+      if (presetRows.some((row) => row.id === definition.id) || registered.has(definition.id)) {
+        throw new Error(`Duplicate agent preset: ${definition.id}`)
+      }
+      registered.set(definition.id, definition)
+      return async () => { registered.delete(definition.id) }
+    },
+    async readDocument(id) {
+      if (id === 'standard') {
+        return { agentPreset: 'standard', name: 'Standard', description: 'Built-in default', content: "- id: persona\n  name: '@deepseek-ai/dsh-persona'\n" }
+      }
+      if (registered.has(id)) {
+        const definition = registered.get(id)
+        return { agentPreset: id, name: definition.name, description: definition.description, content: JSON.stringify(definition.plugins, null, 2) }
+      }
+      const error = new Error('agent preset not found')
+      error.code = 'agent-preset/not-found'
+      throw error
+    },
+  }
 }
+const registry = makeRegistry()
 const ctx = {
   effect(factory) { factory(); return () => {} },
-  inject() { return () => {} },
+  inject(names, callback) {
+    const scope = {
+      effect(factory) { return factory() },
+      commands: { register() { return () => {} } },
+      systemPrompt: { section() { return () => {} }, getSectionOrder() { return 0 }, suppressRuntimeContext() {} },
+    }
+    callback(scope)
+    return () => {}
+  },
   get(name) { return name === 'agentPresets' ? registry : undefined },
   webServer: { register(route) { routes.set(route.path, route); return () => {} } },
 }
@@ -124,6 +159,7 @@ async function json(method, options) {
   return { ...result, payload: result.body === null ? null : JSON.parse(result.body) }
 }
 
+// --- baseline roster ---------------------------------------------------------
 const list = await json('GET')
 if (list.status !== 200) throw new Error('GET status ' + list.status)
 if (list.payload.available !== true) throw new Error('the preset service must be reported as available')
@@ -135,6 +171,9 @@ if (standard.isDefault !== true) throw new Error('the default preset must be fla
 if (broken.isDefault !== false) throw new Error('a non-default preset must not be flagged')
 if (!broken.broken.includes('xyz')) throw new Error('the loading diagnostic must be passed through')
 if (list.payload.patch.active !== 'desktop') throw new Error('the payload must name the active profile')
+if (!Array.isArray(list.payload.managed) || list.payload.managed.length !== 0) throw new Error('no managed agents exist yet')
+if (!Array.isArray(list.payload.catalog) || list.payload.catalog.length !== 9) throw new Error('the capability catalog must list all nine capabilities')
+if (!list.payload.catalog.every((entry) => Array.isArray(entry.packages) && entry.packages.length > 0)) throw new Error('every capability must name its packages')
 
 const document = await json('GET', { url: '/api/dsh-qols/studio/agents?preset=standard' })
 if (document.status !== 200) throw new Error('composition GET status ' + document.status)
@@ -143,25 +182,116 @@ if (!document.payload.preset.content.includes('persona')) throw new Error('the c
 const absent = await json('GET', { url: '/api/dsh-qols/studio/agents?preset=absent' })
 if (absent.status !== 404) throw new Error('an unknown preset must be 404, got ' + absent.status)
 
+// --- create: persona + capabilities register live ----------------------------
 const made = await json('POST', {
-  body: JSON.stringify({ id: 'reviewer', name: 'Reviewer', plugins: ['@deepseek-ai/dsh-tool-web'] }),
+  body: JSON.stringify({
+    id: 'reviewer',
+    name: 'Reviewer',
+    description: 'Reviews code',
+    order: 7,
+    persona: 'You are a meticulous reviewer.',
+    caps: ['fs', 'search'],
+    extra: [],
+  }),
 })
-if (made.status !== 200 || made.payload.ok !== true) throw new Error('POST did not build the entry: ' + made.body)
-if (!made.payload.snippet.includes("id: 'reviewer'")) throw new Error('the built entry is missing the preset id')
+if (made.status !== 200 || made.payload.ok !== true) throw new Error('POST did not create the agent: ' + made.body)
+if (made.payload.agent.id !== 'reviewer') throw new Error('the stored agent id is wrong')
+if (made.payload.registration.state !== 'registered') throw new Error('the agent must register live: ' + JSON.stringify(made.payload.registration))
+const definition = registry.registered.get('reviewer')
+if (definition === undefined) throw new Error('the registry did not receive the definition')
+if (definition.plugins[0].name !== '@deepseek-ai/dsh-persona') throw new Error('persona must be the first row')
+if (definition.plugins[0].config.prefix !== 'You are a meticulous reviewer.') throw new Error('persona prose must become the prefix')
+if (!definition.plugins.some((row) => row.name === '@deepseek-ai/dsh-tool-fs')) throw new Error('the fs capability must mount tool-fs')
+if (!definition.plugins.some((row) => row.name === '@deepseek-ai/dsh-tool-fs-search')) throw new Error('the search capability must mount tool-fs-search')
+if (definition.plugins.some((row) => row.name === '@deepseek-ai/dsh-tool-pwsh' || row.name === '@deepseek-ai/dsh-tool-bash')) throw new Error('an unchecked capability must not mount')
+if (definition.order !== 7) throw new Error('order must reach the definition')
+const studioDir = join(home, 'storages', 'qols', 'studio')
+const diskStore = new UserAgentStore({ dir: studioDir })
+const onDisk = diskStore.read()
+if (onDisk.length !== 1 || onDisk[0].id !== 'reviewer') throw new Error('the agent must persist in agents.json')
+if (typeof onDisk[0].createdAt !== 'string' || onDisk[0].createdAt === '') throw new Error('the store must stamp createdAt')
 
-const rejected = await json('POST', { body: JSON.stringify({ id: 'Bad Name', plugins: [] }) })
+const afterCreate = await json('GET')
+if (afterCreate.payload.presets.length !== 3) throw new Error('the created agent must appear in the roster')
+if (!afterCreate.payload.presets.some((row) => row.id === 'reviewer')) throw new Error('the roster must include the managed agent')
+const managedRow = afterCreate.payload.managed.find((agent) => agent.id === 'reviewer')
+if (managedRow === undefined || managedRow.registration.state !== 'registered') throw new Error('GET must report managed agents with registration state')
+if (managedRow.persona !== 'You are a meticulous reviewer.') throw new Error('GET must return the stored persona')
+
+// --- update: re-register replaces the definition ------------------------------
+const updated = await json('POST', {
+  body: JSON.stringify({ id: 'reviewer', persona: 'Updated persona.', caps: ['fs', 'search', 'web'] }),
+})
+if (updated.status !== 200) throw new Error('update POST status ' + updated.status)
+const updatedDefinition = registry.registered.get('reviewer')
+if (updatedDefinition.plugins[0].config.prefix !== 'Updated persona.') throw new Error('the update must replace the persona')
+if (!updatedDefinition.plugins.some((row) => row.name === '@deepseek-ai/dsh-tool-web')) throw new Error('the update must mount the new capability')
+if (registry.registered.size !== 1) throw new Error('the update must not leave a duplicate registration')
+if (diskStore.read()[0].name !== '') throw new Error('an omitted field resets to empty on update (full-replace semantics)')
+
+// --- validation ---------------------------------------------------------------
+const collision = await json('POST', { body: JSON.stringify({ id: 'standard', persona: 'x' }) })
+if (collision.status !== 400 || collision.payload.code !== 'INVALID') throw new Error('a shipped preset id must be rejected')
+if (!collision.payload.problems.some((problem) => problem.includes('already used'))) throw new Error('the collision problem must be named')
+
+const rejected = await json('POST', {
+  body: JSON.stringify({ id: 'Bad Name', caps: ['nope'], extra: ['bad pkg!'], persona: 'x'.repeat(20001) }),
+})
 if (rejected.status !== 400 || rejected.payload.code !== 'INVALID') throw new Error('invalid input must be 400 INVALID')
-if (!Array.isArray(rejected.payload.problems) || rejected.payload.problems.length < 2) throw new Error('the 400 body must list every problem')
+if (!Array.isArray(rejected.payload.problems) || rejected.payload.problems.length < 3) throw new Error('the 400 body must list every problem')
+
+const extraCollision = await json('POST', {
+  body: JSON.stringify({ id: 'collide', caps: ['fs'], extra: ['@deepseek-ai/dsh-tool-fs'] }),
+})
+if (extraCollision.status !== 400) throw new Error('an extra package covered by a capability must be rejected')
+if (!extraCollision.payload.problems.some((problem) => problem.includes('already covered'))) throw new Error('the capability collision must be named')
+
+// --- composition of a managed agent -------------------------------------------
+const managedDoc = await json('GET', { url: '/api/dsh-qols/studio/agents?preset=reviewer' })
+if (managedDoc.status !== 200) throw new Error('managed composition GET status ' + managedDoc.status)
+if (!managedDoc.payload.preset.content.includes('Updated persona.')) throw new Error('the managed composition must reflect the update')
+
+// --- load-time registration from disk (simulated restart) ----------------------
+const registry2 = makeRegistry()
+const runtime2 = new UserAgentRuntime({ store: new UserAgentStore({ dir: studioDir }), getRegistry: () => registry2, log() {} })
+await runtime2.sync()
+if (!registry2.registered.has('reviewer')) throw new Error('stored agents must re-register on load')
+await runtime2.disposeAll()
+if (registry2.registered.has('reviewer')) throw new Error('disposeAll must unregister everything')
+
+// --- delete ---------------------------------------------------------------------
+const deleted = await json('DELETE', { url: '/api/dsh-qols/studio/agents?id=reviewer' })
+if (deleted.status !== 200 || deleted.payload.deleted.id !== 'reviewer') throw new Error('DELETE did not remove the agent: ' + deleted.body)
+if (registry.registered.has('reviewer')) throw new Error('DELETE must unregister the agent')
+const afterDelete = await json('GET')
+if (afterDelete.payload.managed.length !== 0) throw new Error('the store must be empty after delete')
+if (afterDelete.payload.presets.some((row) => row.id === 'reviewer')) throw new Error('the roster must lose the deleted agent')
+
+const gone = await json('DELETE', { url: '/api/dsh-qols/studio/agents?id=reviewer' })
+if (gone.status !== 404) throw new Error('deleting a missing agent must be 404, got ' + gone.status)
+const shipped = await json('DELETE', { url: '/api/dsh-qols/studio/agents?id=standard' })
+if (shipped.status !== 404) throw new Error('a shipped preset must not be deletable, got ' + shipped.status)
+const noId = await json('DELETE')
+if (noId.status !== 400) throw new Error('DELETE without id must be 400, got ' + noId.status)
 
 const put = await json('PUT')
-if (put.status !== 405 || put.headers.allow !== 'GET, POST') throw new Error('unsupported methods must be 405 with allow')
+if (put.status !== 405 || put.headers.allow !== 'GET, POST, DELETE') throw new Error('unsupported methods must be 405 with allow')
 
-// The studio generates text; it must not touch the profile patch.
+// --- corrupt store quarantine -----------------------------------------------------
+const corruptDir = mkdtempSync(join(tmpdir(), 'qols-agents-corrupt-'))
+writeFileSync(join(corruptDir, 'agents.json'), '{corrupt', 'utf8')
+const corruptStore = new UserAgentStore({ dir: corruptDir })
+if (corruptStore.read().length !== 0) throw new Error('a corrupt store must read as empty')
+if (!readdirSync(corruptDir).some((name) => name.startsWith('agents.json.corrupt-'))) throw new Error('the corrupt file must be quarantined, not overwritten')
+
+// The studio writes its own storage; it must not touch the profile patch.
 if (readFileSync(patchFile, 'utf8') !== patchText) throw new Error('the profile patch was modified')
 
 console.log('QOLS AGENTS TESTS PASSED')
 console.log('- presets, default flag and loading diagnostics come from the harness registry')
-console.log('- the snippet quotes YAML, validates ids and package names, and can set the default')
-console.log('- the profile that carries dsh-qols is detected without asking the host')
-console.log('- GET returns one composition; unknown presets are 404')
-console.log('- POST validates into 400 with problems; PUT is 405; the profile is never written')
+console.log('- POST creates/updates a managed agent: persona row + capability rows register live and persist')
+console.log('- id collisions with shipped presets, unknown capabilities and package collisions are 400 INVALID')
+console.log('- stored agents re-register on load and unregister on dispose/delete')
+console.log('- DELETE removes only managed agents; missing ids are 404; PUT is 405')
+console.log('- a corrupt agents.json is quarantined; the snippet export and profile detection still work')
+console.log('- the profile patch sentinel is never rewritten')

@@ -52,20 +52,32 @@ export const feature = {
 
       // The tier map names models, not providers: bind it to whatever is
       // connected, after a stored judge route had a chance to apply.
+      let disposed = false
+      let settleToken = 0
+      const current = (token) => !disposed && token === settleToken
       const settle = () => {
+        if (disposed) return Promise.resolve()
+        const token = ++settleToken
         const stored = storedClassifier
           ? settings.apply(llm).then((result) => {
+            if (!current(token)) return
             if (!result.applied) return
             log(`[qols-auto] classifier restored from settings: ${config.classifier.provider}/${config.classifier.model}`)
           }).catch((error) => {
+            if (!current(token)) return
             settings.source = 'default'
             log(`[qols-auto] stored classifier route ignored: ${messageOf(error)}`)
           })
           : Promise.resolve()
         return stored
-          .then(() => bind(llm))
+          .then(() => {
+            if (current(token)) return bind(llm)
+            return undefined
+          })
           .catch((error) => { log(`[qols-auto] could not bind tiers: ${messageOf(error)}`) })
-          .finally(() => registry?.register(llm))
+          .finally(() => {
+            if (current(token)) registry?.register(llm)
+          })
       }
       void settle()
 
@@ -77,6 +89,8 @@ export const feature = {
           void settle()
         })
         return () => {
+          disposed = true
+          settleToken += 1
           dispose?.()
           registry?.dispose()
         }
