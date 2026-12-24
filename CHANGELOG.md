@@ -6,13 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-24
+
 ### Distribution
 
-- **Published to npm** — `dsh-qols@1.1.0` is now distributed through the npm registry, and the
-  self-hosted market index points to the npm source instead of a pinned Git commit. Installed from
-  npm, the plugin gets the built-in Plugin Manager **Version information** check and **Update**
-  action; `scripts/build-index.mjs` now derives the publish timestamp from the npm registry.
-  Runtime behavior is unchanged.
+- **npm registry path for releases** — `dsh-qols` is now distributed through the npm registry
+  (starting with 1.1.0), and the self-hosted market index points to the npm source instead of a
+  pinned Git commit. Installed from npm, the plugin gets the built-in Plugin Manager **Version
+  information** check and **Update** action; `scripts/build-index.mjs` derives the publish
+  timestamp and checks `engines.dsh` from the npm registry. Runtime behavior is unchanged from
+  1.1.0.
+- **Public repository hygiene** — local folder and user names were removed from public docs and
+  tests, and `.npmrc` / `.npmrc.*` are ignored so npm credentials never enter git.
 
 ## [1.1.0] - 2026-12-24
 

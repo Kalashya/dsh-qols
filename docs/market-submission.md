@@ -18,7 +18,7 @@ There are two independent steps, and they can be done in either order.
 - [x] No build step: the shipped files are the sources, so the market's
       build-script block does not apply.
 - [x] `LICENSE`, `README.md`, `CHANGELOG.md`, tests that run with `npm test`.
-- [x] The repository is pushed and tagged (`1.1.0`; `v1.1.0` also works), so a release tarball exists.
+- [x] The repository is pushed and tagged (`1.1.1`; `v1.1.1` also works), so a release tarball exists.
 - [x] Published on npm (`dsh-qols`), which is the primary install and update source.
 
 ## 2. Open the pull request to the catalogue
@@ -72,6 +72,6 @@ relative path on the index's own origin, or an inline `data:` image up to 32 KiB
 | tests pass | `npm test` |
 | only intended files ship | `npm pack --dry-run` |
 | version bumped and changelog updated | `CHANGELOG.md` |
-| tarball installs into a clean profile | `dsh plugin --profile test add ./dsh-qols-1.1.0.tgz` |
+| tarball installs into a clean profile | `dsh plugin --profile test add ./dsh-qols-1.1.1.tgz` |
 | the profile composes the plugin | `dsh --profile test --dump-config` shows the `qols` row |
 | no secrets or local paths in the repo | `git grep -n -I -E 'C:[\\/]Users|/Users/|/home/|AppData' -- ':!docs/market-submission.md'` |

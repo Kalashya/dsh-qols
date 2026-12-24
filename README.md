@@ -29,7 +29,7 @@ dsh plugin --profile desktop add dsh-qols
 dsh plugin --profile desktop add github:Kalashya/dsh-qols
 
 # from a release tarball
-dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.1.0/dsh-qols-1.1.0.tgz
+dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.1.1/dsh-qols-1.1.1.tgz
 ```
 
 A registry install shows **Version information** (with **Check again** and **Update**) on the
