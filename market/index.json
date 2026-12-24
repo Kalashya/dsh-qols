@@ -56,15 +56,15 @@
       },
       "versions": [
         {
-          "version": "1.0.0",
-          "publishTimestamp": 1794318193,
+          "version": "1.1.0",
+          "publishTimestamp": 1798075914,
           "source": {
             "type": "git",
             "url": "https://github.com/Kalashya/dsh-qols",
-            "commit": "f628e3df172ea8ffccfb0ee4eaa07e77fbdfd27a"
+            "commit": "e6074108e5d310dc7bb666a3afd694b574fbe025"
           },
           "engines": {
-            "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+            "dsh": "^0.4.0-alpha.1"
           }
         }
       ]
