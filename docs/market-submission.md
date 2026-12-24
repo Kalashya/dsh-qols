@@ -18,8 +18,8 @@ There are two independent steps, and they can be done in either order.
 - [x] No build step: the shipped files are the sources, so the market's
       build-script block does not apply.
 - [x] `LICENSE`, `README.md`, `CHANGELOG.md`, tests that run with `npm test`.
-- [ ] The repository is pushed and tagged (`1.1.0`; `v1.1.0` also works), so a release tarball exists.
-- [ ] Optional: published on npm (`dsh-qols`), which the market prefers.
+- [x] The repository is pushed and tagged (`1.1.0`; `v1.1.0` also works), so a release tarball exists.
+- [x] Published on npm (`dsh-qols`), which is the primary install and update source.
 
 ## 2. Open the pull request to the catalogue
 
@@ -45,9 +45,14 @@ The harness can also read an index file directly — useful while the catalogue 
 private deployment.
 
 ```bash
-node scripts/build-index.mjs   # writes market/index.json from package.json + git
+node scripts/build-index.mjs   # writes market/index.json from package.json + npm registry
 git add market/index.json && git commit -m "market: refresh index" && git push
 ```
+
+Run this only after the version is live on npm: the script reads the registry publish
+time of `package.json`'s version, checks that its `engines.dsh` matches the local
+manifest, and records the install source as `{"type":"npm"}`. A version that is
+missing from the registry is an error instead of a silent placeholder.
 
 Then in the harness: **Plugins → Discover → Index sources → add**
 
@@ -56,10 +61,9 @@ https://raw.githubusercontent.com/Kalashya/dsh-qols/main/market/index.json
 ```
 
 Rules the file satisfies, for reference: format `1`; `title` needs an `en` key; every version needs an
-exact SemVer, an integer Unix `publishTimestamp`, and a source — either `{"type":"npm"}` or
-`{"type":"git","url":"https://…","commit":"<40 hex>"}`; `engines.dsh` must be a SemVer range; the icon
-is either an https URL, a relative path on the index's own origin, or an inline `data:` image up to
-32 KiB.
+exact SemVer, an integer Unix `publishTimestamp` (the npm publish time for npm sources), and a source —
+`{"type":"npm"}` here; `engines.dsh` must be a SemVer range; the icon is either an https URL, a
+relative path on the index's own origin, or an inline `data:` image up to 32 KiB.
 
 ## Checklist before submitting
 
@@ -70,4 +74,4 @@ is either an https URL, a relative path on the index's own origin, or an inline 
 | version bumped and changelog updated | `CHANGELOG.md` |
 | tarball installs into a clean profile | `dsh plugin --profile test add ./dsh-qols-1.1.0.tgz` |
 | the profile composes the plugin | `dsh --profile test --dump-config` shows the `qols` row |
-| no secrets or local paths in the repo | `git grep -n -I -E 'C:[\\/]Users|/Users/|/home/|AppData|KALASH' -- ':!docs/market-submission.md'` |
+| no secrets or local paths in the repo | `git grep -n -I -E 'C:[\\/]Users|/Users/|/home/|AppData' -- ':!docs/market-submission.md'` |

@@ -115,7 +115,7 @@ if (decodeWorkspaceName(encoded) !== project) {
   throw new Error('session name decoding must rebuild a path whose segments contain dashes')
 }
 // DSH escapes characters that are unsafe in a path component as ~XXXX; a
-// workspace path with a space must round-trip too (the folder is `DSH plugins`).
+// workspace path with a space must round-trip too.
 const spaced = mkdtempSync(join(tmpdir(), 'qols studio space '))
 const encodeWorkspace = (path) => {
   let readable = ''

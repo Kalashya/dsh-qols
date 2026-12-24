@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Distribution
+
+- **Published to npm** — `dsh-qols@1.1.0` is now distributed through the npm registry, and the
+  self-hosted market index points to the npm source instead of a pinned Git commit. Installed from
+  npm, the plugin gets the built-in Plugin Manager **Version information** check and **Update**
+  action; `scripts/build-index.mjs` now derives the publish timestamp from the npm registry.
+  Runtime behavior is unchanged.
+
 ## [1.1.0] - 2026-12-24
 
 ### Compatibility with DeepSeek Harness 0.4.0-alpha.1
@@ -311,7 +319,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- **Studio workspace detection** — a workspace path containing a space (`DSH plugins`) is encoded by
+-- **Studio workspace detection** — a workspace path containing a space is encoded by
   DSH as `~0020` in the newest session directory; the decoder now unescapes `~XXXX`. Project roots
   also fall back to the workspace itself when no `.git` ancestor exists, matching DSH's
   `findProjectRoot`, so the Skills tab lists `project` / `project-agents` roots in a non-git

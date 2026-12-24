@@ -6,6 +6,8 @@ AGENTS.local.md
 .tmp/
 .env
 .env.*
+.npmrc
+.npmrc.*
 *.pem
 *.key
 .DS_Store

@@ -22,19 +22,20 @@ per-turn cost line and the Settings → QoLs page.
 ## Install
 
 ```bash
+# from npm (recommended; DSH checks the registry for updates)
+dsh plugin --profile desktop add dsh-qols
+
 # from GitHub
 dsh plugin --profile desktop add github:Kalashya/dsh-qols
-
-# from npm, after publication
-dsh plugin --profile desktop add dsh-qols
 
 # from a release tarball
 dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.1.0/dsh-qols-1.1.0.tgz
 ```
 
-Git and tarball installs do not need the package to be published on npm. Restart DSH afterwards —
-host modules are loaded at startup. The plugin appears as the `qols` profile layer and as
-**Settings → QoLs**.
+A registry install shows **Version information** (with **Check again** and **Update**) on the
+plugin's page in the built-in Plugin Manager; link, Git and tarball installs are not checked against
+the registry. Restart DSH afterwards — host modules are loaded at startup. The plugin appears as the
+`qols` profile layer and as **Settings → QoLs**.
 
 To make Auto the default, choose `QoLs Auto / Auto` in **Settings → Models**. Subagents inherit the
 parent route; for a separate route, enable **Plugins → Subagent → Model selection** and add
@@ -205,8 +206,10 @@ only things the plugin touches.
 ## Releasing
 
 Run `npm ci && npm run verify`, then tag and push. The release workflow attaches the `.tgz` to the
-tag and publishes to npm when `NPM_TOKEN` is set. For catalogue/index details, see
-[docs/market-submission.md](docs/market-submission.md).
+tag and publishes to npm when `NPM_TOKEN` is set; the first publish of the package name needs the
+maintainer's approval in npm's staged publishing. After the version is live, run
+`npm run market:index` to refresh `market/index.json` from the registry publish time. For
+catalogue/index details, see [docs/market-submission.md](docs/market-submission.md).
 
 ## License
 
@@ -232,8 +235,10 @@ QoLs — небольшие удобства для DeepSeek Harness: маршр
 Установка:
 
 ```bash
-dsh plugin --profile desktop add github:Kalashya/dsh-qols
+dsh plugin --profile desktop add dsh-qols
 ```
 
-Затем перезапустить DSH. Discover показывает плагин только после добавления источника индекса.
+Установленный из npm плагин получает официальную проверку обновлений **Version information** в
+плагин-менеджере DSH; установки из Git или архива обновлениями из реестра не управляются. Затем
+перезапустить DSH. Discover показывает плагин только после добавления источника индекса.
 Данные лежат в `storages/qols/` внутри DSH home. Лицензия MIT; сторонних логотипов в плагине нет.

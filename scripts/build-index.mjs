@@ -5,15 +5,15 @@
  * DeepSeek Harness (Plugins → Discover → Index sources) before the plugin is
  * listed in the central catalogue.
  *
- * Every value is derived from the repository itself: the package name,
- * version, engines range and repository URL from package.json, and the commit
- * and timestamp from git. Nothing is guessed, and a missing git history is a
- * hard error rather than a placeholder.
+ * Every value is derived from package.json and the npm registry metadata for
+ * the package version: the publish timestamp is the registry time of that
+ * exact version, and the install source is { type: 'npm' }. Nothing is
+ * guessed: a version that is not published on npm is a hard error rather than
+ * a placeholder, so run this after the npm release is live.
  *
  * Usage: node scripts/build-index.mjs
  */
 
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -22,34 +22,56 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const outFile = join(root, 'market', 'index.json')
 
-/** Reads one git value in the repository root. */
-function git(...args) {
-  return execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
-}
-
 const repositoryUrl = (pkg.repository?.url ?? '').replace(/^git\+/, '').replace(/\.git$/, '')
 if (!/^https:\/\/[^/]+\/[^/]+\/[^/]+$/u.test(repositoryUrl)) {
   console.error(`package.json repository.url must be a https repository URL, got ${JSON.stringify(pkg.repository?.url)}`)
   process.exit(1)
 }
 
-let commit
-let publishTimestamp
-try {
-  commit = git('rev-parse', 'HEAD')
-  publishTimestamp = Number(git('log', '-1', '--format=%ct'))
-} catch (error) {
-  console.error('this directory has no git history yet — commit and push before generating the index')
-  console.error(String(error.stderr ?? error.message).trim())
+const declaredEngine = pkg.engines?.dsh
+if (typeof declaredEngine !== 'string' || declaredEngine.trim() === '') {
+  console.error('package.json engines.dsh must be a non-empty SemVer range before generating the index')
   process.exit(1)
 }
 
-if (!/^[0-9a-f]{40}$/u.test(commit)) {
-  console.error(`unexpected commit id from git: ${commit}`)
+const registry = new URL(process.env.NPM_REGISTRY ?? 'https://registry.npmjs.org')
+if (registry.protocol !== 'https:' && registry.protocol !== 'http:') {
+  console.error(`NPM_REGISTRY must be an http(s) URL, got ${registry.href}`)
   process.exit(1)
 }
-if (!Number.isInteger(publishTimestamp) || publishTimestamp <= 0) {
-  console.error(`unexpected commit timestamp from git: ${publishTimestamp}`)
+const registryBase = registry.href.replace(/\/+$/u, '')
+
+let published
+try {
+  const response = await fetch(`${registryBase}/${encodeURIComponent(pkg.name)}`, {
+    headers: { accept: 'application/json' },
+  })
+  if (!response.ok) {
+    console.error(`npm registry answered HTTP ${response.status} for ${pkg.name}`)
+    process.exit(1)
+  }
+  published = await response.json()
+} catch (error) {
+  console.error(`could not read npm registry metadata for ${pkg.name}`)
+  console.error(String(error.cause?.message ?? error.message).trim())
+  process.exit(1)
+}
+
+const manifest = published?.versions?.[pkg.version]
+if (manifest === undefined || manifest === null) {
+  console.error(`${pkg.name}@${pkg.version} is not published on ${registryBase} — publish it before generating the index`)
+  process.exit(1)
+}
+if (manifest.engines?.dsh !== declaredEngine) {
+  console.error(
+    `published ${pkg.name}@${pkg.version} declares engines.dsh ${JSON.stringify(manifest.engines?.dsh)}, package.json declares ${JSON.stringify(declaredEngine)}`,
+  )
+  process.exit(1)
+}
+const publishedAt = Date.parse(published?.time?.[pkg.version])
+const publishTimestamp = Math.floor(publishedAt / 1000)
+if (!Number.isFinite(publishedAt) || !Number.isInteger(publishTimestamp) || publishTimestamp <= 0) {
+  console.error(`npm registry has no valid publish time for ${pkg.name}@${pkg.version}: ${JSON.stringify(published?.time?.[pkg.version])}`)
   process.exit(1)
 }
 
@@ -86,7 +108,7 @@ const index = {
         {
           version: pkg.version,
           publishTimestamp,
-          source: { type: 'git', url: repositoryUrl, commit },
+          source: { type: 'npm' },
           engines: pkg.engines?.dsh === undefined ? {} : { dsh: pkg.engines.dsh },
         },
       ],
@@ -97,4 +119,4 @@ const index = {
 mkdirSync(dirname(outFile), { recursive: true })
 writeFileSync(outFile, `${JSON.stringify(index, undefined, 2)}\n`, 'utf8')
 console.log(`wrote ${outFile}`)
-console.log(`  ${pkg.name}@${pkg.version} from ${repositoryUrl} at ${commit.slice(0, 12)}`)
+console.log(`  ${pkg.name}@${pkg.version} from npm (${registryBase}) published ${new Date(publishedAt).toISOString()}`)
