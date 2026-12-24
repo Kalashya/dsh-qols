@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+### Compatibility with DeepSeek Harness 0.4.0-alpha.1
+
+- **Widened `engines.dsh` to `^0.4.0-alpha.1`** — the plugin now loads in DSH 0.4.0-alpha.1 instead
+  of being rejected as `incompatible-version`. No host or client API changes were needed: the
+  existing routes, provider adapter, command and prompt registrations, account balance call and
+  client slots match the 0.4.0-alpha.1 contracts.
+
 ### Compatibility with DeepSeek Harness 0.3.0
 
 - **Widened `engines.dsh` to `^0.3.0-rc.4`** — the plugin now loads in DSH 0.3.0-rc.4 instead of

@@ -14,7 +14,7 @@ per-turn cost line and the Settings → QoLs page.
 
 ## Requirements
 
-- DeepSeek Harness `^0.3.0-rc.4`.
+- DeepSeek Harness `^0.4.0-alpha.1`.
 - Node.js 22+ only if you run the test suites from source.
 - At least one connected `deepseek-*` model. With only `deepseek-official`, Auto still works through
   the `deepseek-flash` / `high` fallback.
@@ -29,7 +29,7 @@ dsh plugin --profile desktop add github:Kalashya/dsh-qols
 dsh plugin --profile desktop add dsh-qols
 
 # from a release tarball
-dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.0.0/dsh-qols-1.0.0.tgz
+dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.1.0/dsh-qols-1.1.0.tgz
 ```
 
 Git and tarball installs do not need the package to be published on npm. Restart DSH afterwards —
