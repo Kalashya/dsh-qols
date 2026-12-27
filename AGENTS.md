@@ -1,9 +1,10 @@
 # AGENTS.md — dsh-qols
 
-`dsh-qols` is a DeepSeek Harness (DSH) plugin: one LLM provider (`qols-auto`), seventeen exact HTTP
+`dsh-qols` is a DeepSeek Harness (DSH) plugin: one LLM provider (`qols-auto`), eighteen exact HTTP
 routes, a QoLs settings section, an Auto tier badge under the composer, a usage card in the sidebar
 footer, one row in the sidebar panel list (**Prompt Studio**), a skills, commands, rules and
 agent-preset studio that opens as a `shell.overlay`, and a global `AGENTS.md` editor in that studio.
+The QoLs settings page also shows **DSH release notes** from the official GitHub repository.
 The plugin ships no third-party brand artwork: `icon.svg` is its own mark.
 
 This file is project instructions. The durable memory of the project lives in `.dsh/`; reading and
@@ -61,12 +62,13 @@ A task is done only when all of these are true:
 | Path | Role |
 |---|---|
 | `index.js` | host entry: `name: 'qols'`, `inject: ['webServer']`, registers every feature |
-| `features/index.js` | the single feature registry (order: auto, catalog, diagnostics, usage, studio, liked) |
+| `features/index.js` | the single feature registry (order: auto, catalog, diagnostics, usage, studio, liked, releases) |
 | `features/health.js` | registration outcomes + cheap per-feature checks for the diagnostics report |
 | `features/*-host.js` | small host features (catalog, diagnostics) |
 | `features/auto/` | router, heuristic, judge, journal, settings, tiers, adapter, routes |
 | `features/usage/` | own token meter over `llm/stream`, USD prices, peak schedule, ledger, balance cache, routes |
 | `features/studio/` | studio host: skill/rule roots and text parse/serialize, command registry and live registration into `ctx.commands`, the `qols:rules` prompt section, agent presets read through `agentPresets` + patch snippet builder |
+| `features/release-notes/` | DSH release notes service: GitHub releases fetch, zh/en markdown notes, cache and `GET /api/dsh-qols/releases/notes` |
 | `features/util.js` | shared host helpers (`json`, `readJsonBody`, `query`, `dshHome`, `qolsStorage`) |
 | `client.js` | browser bundle: classic script, React via injected `require`, registers slots |
 | `cordis.patch.yml` | the bundle's single loader row (`qols`) |

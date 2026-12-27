@@ -60,8 +60,13 @@ globalThis.MutationObserver = class { observe() {} disconnect() {} }
 globalThis.dshDesktop = undefined
 
 const marketCalls = []
+const releaseCalls = []
 globalThis.fetch = async (path, options = {}) => {
   const url = String(path)
+  if (url.startsWith('/api/dsh-qols/releases/notes')) {
+    releaseCalls.push(url)
+    return { ok: true, status: 200, json: async () => ({ ok: true, releases: [], installed: { version: '0.4.0-rc.1' }, latest: null, fetchedAt: null, sourceUrl: 'https://github.com/deepseek-ai/deepseek-harness/releases' }) }
+  }
   if (url.includes('/dsh-market/installed')) {
     return { ok: true, status: 200, json: async () => ({ installed: { 'billion-context': '0.1.213', dshmarket: '1.66.45' }, activation: { 'billion-context': { state: 'live' }, dshmarket: { state: 'live' } } }) }
   }
@@ -235,7 +240,7 @@ walk(tree, (node) => {
   if (names.includes('UsageSettings')) mainStack = names
 })
 if (mainStack === null) throw new Error('the main settings stack is missing')
-const expectedOrder = ['UsageSettings', 'StudioCard', 'DiagnosticsPanel']
+const expectedOrder = ['UsageSettings', 'ReleaseNotesPanel', 'StudioCard', 'DiagnosticsPanel']
 if (mainStack.join(',') !== expectedOrder.join(',')) {
   throw new Error(`Diagnostics must be the last settings card, got ${mainStack.join(', ')}`)
 }
@@ -620,6 +625,111 @@ walk(editingTree, (node) => {
   }
 })
 if (inlineForm === null) throw new Error('the edit form must render inside the edited row')
+
+// Release notes: a settings card with the installed/latest versions, cache time,
+// expandable releases, safe markdown links and a refresh action.
+let releasePanelType
+walk(tree, (node) => {
+  if (typeof node.type === 'function' && node.type.name === 'ReleaseNotesPanel') releasePanelType = node.type
+})
+if (releasePanelType === undefined) throw new Error('ReleaseNotesPanel missing from the settings tree')
+const releasePayload = {
+  ok: true,
+  generatedAt: '2026-12-27T05:00:00.000Z',
+  installed: { version: '0.4.0-rc.1', tag: 'dsh-v0.4.0-rc.1', commit: 'abc123' },
+  latest: { tag: 'dsh-v0.4.0-rc.2', version: '0.4.0-rc.2', name: 'DeepSeek Harness 0.4.0-rc.2', publishedAt: '2026-12-26T00:00:00.000Z', prerelease: true, htmlUrl: 'https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2' },
+  fetchedAt: '2026-12-27T04:30:00.000Z',
+  stale: false,
+  refreshed: true,
+  fromCache: false,
+  refreshError: null,
+  sourceUrl: 'https://github.com/deepseek-ai/deepseek-harness/releases',
+  releases: [
+    {
+      tag: 'dsh-v0.4.0-rc.2',
+      version: '0.4.0-rc.2',
+      name: 'DeepSeek Harness 0.4.0-rc.2',
+      publishedAt: '2026-12-26T00:00:00.000Z',
+      prerelease: true,
+      htmlUrl: 'https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.2',
+      notes: { en: '### New Features\n\n- Faster startup\n- [Safe release](https://github.com/deepseek-ai/deepseek-harness/releases) and [unsafe](javascript:alert(1))\n\nFull Changelog: https://github.com/deepseek-ai/deepseek-harness/compare/a...b', zh: '### 新增功能\n\n- 更快启动' },
+      current: false,
+      newer: true,
+    },
+    {
+      tag: 'dsh-v0.4.0-rc.1',
+      version: '0.4.0-rc.1',
+      name: 'DeepSeek Harness 0.4.0-rc.1',
+      publishedAt: '2026-12-20T00:00:00.000Z',
+      prerelease: true,
+      htmlUrl: 'https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.4.0-rc.1',
+      notes: { en: '### Fixes\n\n- Stable reconnect\n- [Safe release](https://github.com/deepseek-ai/deepseek-harness/releases) and [unsafe](javascript:alert(1))\n\nFull Changelog: https://github.com/deepseek-ai/deepseek-harness/compare/a...b', zh: '### 修复\n\n- 稳定重连' },
+      current: true,
+      newer: false,
+    },
+  ],
+}
+scenario.plan = [releasePayload, '', false, null, 'en']
+scenario.queue = 5
+const releaseTree = mount(() => releasePanelType())
+const releaseText = collectText(releaseTree, []).join(' ')
+for (const expected of ['DSH release notes', 'Installed', '0.4.0-rc.1', 'Latest', '0.4.0-rc.2', 'Current', 'Newer', 'Pre-release', 'New Features', 'Faster startup', 'Open on GitHub', 'GitHub releases', 'Check again']) {
+  if (!releaseText.includes(expected)) throw new Error(`release notes card misses "${expected}": ${releaseText.slice(0, 400)}`)
+}
+if (releaseText.includes('新增功能')) throw new Error('release notes must show the selected language only')
+let releaseBodies = 0
+let releaseBadHtml = 0
+const releaseLinks = []
+walk(releaseTree, (node) => {
+  if (node.props?.className === 'qols-release-body') releaseBodies += 1
+  if (node.props?.dangerouslySetInnerHTML !== undefined) releaseBadHtml += 1
+  if (node.type === 'a') releaseLinks.push(node)
+})
+if (releaseBodies !== 1) throw new Error(`expected the newest release open, got ${releaseBodies} bodies`)
+if (releaseBadHtml !== 0) throw new Error('release notes must never set innerHTML')
+for (const link of releaseLinks) {
+  const href = String(link.props?.href ?? '')
+  if (!href.startsWith('https://github.com/')) throw new Error(`release notes link is not an https GitHub URL: ${href}`)
+  if (link.props?.target !== '_blank' || link.props?.rel !== 'noopener noreferrer') throw new Error(`release notes link is missing safe rel/target: ${href}`)
+}
+if (!releaseLinks.some((link) => String(link.props?.href).includes('compare/a...b'))) throw new Error('release notes must linkify bare URLs')
+let releaseRefreshButton = null
+walk(releaseTree, (node) => {
+  if (node.type === 'button' && typeof node.props?.className === 'string' && node.props.className.includes('qols-release-refresh')) releaseRefreshButton = node
+})
+if (releaseRefreshButton === null) throw new Error('release notes card has no refresh button')
+releaseRefreshButton.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 0))
+if (!releaseCalls.some((url) => url === '/api/dsh-qols/releases/notes?refresh=1')) {
+  throw new Error(`refresh must request a fresh snapshot, got ${JSON.stringify(releaseCalls)}`)
+}
+// Chinese switch and cached failure banner.
+scenario.plan = [releasePayload, '', false, 'dsh-v0.4.0-rc.2', 'zh']
+scenario.queue = 5
+const zhTree = mount(() => releasePanelType())
+const zhText = collectText(zhTree, []).join(' ')
+if (!zhText.includes('新增功能') || zhText.includes('Faster startup')) throw new Error('Chinese notes switch must show Chinese only')
+scenario.plan = [{ ...releasePayload, refreshError: 'GitHub request timed out' }, '', false, 'dsh-v0.4.0-rc.1', 'en']
+scenario.queue = 5
+const failedRefreshTree = mount(() => releasePanelType())
+const failedRefreshText = collectText(failedRefreshTree, []).join(' ')
+if (!failedRefreshText.includes('Could not refresh: GitHub request timed out')) throw new Error('cached refresh failure must be visible')
+if (!failedRefreshText.includes('Stable reconnect')) throw new Error('refresh failure must keep the cached release list')
+// Loading, error and empty states.
+scenario.plan = [null, '', true, null, 'en']
+scenario.queue = 5
+const loadingTree = mount(() => releasePanelType())
+let releaseSkeleton = null
+walk(loadingTree, (node) => { if (node.props?.className === 'qols-studio-skeleton') releaseSkeleton = node })
+if (releaseSkeleton === null || releaseSkeleton.props?.['aria-label'] !== 'Loading release notes…') throw new Error('loading release notes must show a labelled skeleton')
+scenario.plan = [null, 'GitHub API HTTP 502', false, null, 'en']
+scenario.queue = 5
+const errorTree = mount(() => releasePanelType())
+if (!collectText(errorTree, []).join(' ').includes('Release notes are unavailable: GitHub API HTTP 502')) throw new Error('release notes load failure must be shown')
+scenario.plan = [{ ...releasePayload, releases: [], latest: null }, '', false, null, 'en']
+scenario.queue = 5
+const emptyTree = mount(() => releasePanelType())
+if (!collectText(emptyTree, []).join(' ').includes('No releases yet')) throw new Error('empty release list must show its empty state')
 
 // Composer badge: nothing before the first decision, then the tier alone.
 scenario.plan = [null]

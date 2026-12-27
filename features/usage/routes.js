@@ -55,6 +55,7 @@ export function registerRoutes(ctx, deps) {
       async handler(req, res) {
         if (!methodGuard(req, res, ['GET'])) return
         try {
+          await ledger.warm()
           const at = clock()
           // The first status call after a restart may wait briefly for the
           // account service, so Today and Balance are painted in the same

@@ -33,6 +33,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { config as autoConfig } from '../auto/config.js'
 import { ROOT_IDS, describeRoot, studioRoots } from './roots.js'
 import { deleteSkill, listSkills, writeSkill } from './skills.js'
@@ -47,6 +48,7 @@ import {
   listRules,
   renderRules,
   rulesRoots,
+  rulesMountText,
   writeRule,
 } from './rules.js'
 import { json, messageOf, qolsStorage, query, readJsonBody } from '../util.js'
@@ -443,7 +445,7 @@ export const feature = {
     }
     let text = ''
     try {
-      text = renderRules(listRules(rulesRoots(), log))
+      text = rulesMountText(rulesRoots(), { cacheFile: join(commandsDir(), 'rules-cache.json'), log })
     } catch (error) {
       log(`[qols] studio rules unreadable: ${messageOf(error)}`)
     }

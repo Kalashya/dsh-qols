@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **DSH release notes in Settings → QoLs** — a new card lists official DeepSeek Harness releases from
+  the GitHub API (`deepseek-ai/deepseek-harness`), newest first, compared with the installed DSH
+  version (Current / Newer / Pre-release badges). Releases expand into their English and Chinese
+  notes using a safe markdown subset with GitHub links, cached for six hours at
+  `storages/qols/releases/cache.json`, with **Check again** and a cached fallback on GitHub errors.
+  Host route: `GET /api/dsh-qols/releases/notes` (`?refresh=1` forces a check).
+- **Release notes suite** — `suites/qols-releases.mjs` covers semver/tag parsing, zh/en note splitting,
+  release annotation, cache/TTL/refresh behavior, error handling and the route contract; diagnostics
+  also reports the releases cache state.
+
+### Changed
+
+- **Faster startup** — the usage ledger is loaded lazily (and warmed on a deferred timer instead of a
+  synchronous read at load), and the always-apply rules prompt section is cached by root/file
+  signature in `storages/qols/studio/rules-cache.json`, falling back to a rebuild when rules change.
+  Release notes are not fetched at startup.
+- **Settings order** — the QoLs settings page now shows Usage, DSH release notes, Prompt Studio and
+  Diagnostics.
+
 ## [1.1.1] - 2026-12-24
 
 ### Distribution

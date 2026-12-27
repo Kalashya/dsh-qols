@@ -62,6 +62,20 @@ export const feature = {
       log(`[qols-usage] could not attach the meter: ${messageOf(error)}`)
     }
 
+    // Read the ledger without holding up plugin registration; the tail is
+    // loaded from a deferred task and sync readers fall back to a lazy load.
+    let warmTimer = setTimeout(() => {
+      warmTimer = null
+      void ledger.warm()
+    }, 0)
+    if (typeof warmTimer.unref === 'function') warmTimer.unref()
+    ctx.effect(() => () => {
+      if (warmTimer !== null) {
+        clearTimeout(warmTimer)
+        warmTimer = null
+      }
+    }, 'qols: usage ledger warm-up')
+
     // The account service may appear after this plugin (login state, profile
     // switch); refresh lazily from the route instead of caching the reference.
     void balance.refresh()

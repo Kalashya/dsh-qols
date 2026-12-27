@@ -4,13 +4,14 @@ Quality-of-life extras for [DeepSeek Harness](https://github.com/deepseek-ai):
 
 - **Auto** — routes each task to a cheap or deep model by difficulty.
 - **Usage** — shows today's spend, wallet balance and the day's peak/off-peak rail.
+- **DSH release notes** — the official DeepSeek Harness changelog in **Settings → QoLs**, compared with the installed version.
 - **Prompt Studio** — edits skills, commands, rules, agent presets and the global `AGENTS.md`.
 - **Diagnostics** — shows which features loaded and why one failed.
 - **Liked plugins** — a short, curated list of compatible third-party plugins.
 
-Everything runs locally. The plugin adds one model provider (`qols-auto`), a few small HTTP routes
-and five UI surfaces: the Prompt Studio row in the sidebar, the Auto badge, the usage card, the
-per-turn cost line and the Settings → QoLs page.
+Everything runs locally except the opt-in release notes check (GitHub API). The plugin adds one
+model provider (`qols-auto`), a few small HTTP routes and five UI surfaces: the Prompt Studio row in
+the sidebar, the Auto badge, the usage card, the per-turn cost line and the Settings → QoLs page.
 
 ## Requirements
 
@@ -82,6 +83,28 @@ number — never prompt text.
 If `dsh-cost-meter` is installed, its footer card and turn-cost line are hidden while QoLs' usage
 card is enabled.
 
+## DSH release notes
+
+**Settings → QoLs → DSH release notes** lists the official releases of
+[`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness/releases) from the
+GitHub API, newest first. The card shows the installed DSH version, the latest published release and
+when the list was last refreshed; each release expands into its notes (English and Chinese when both
+are published) with links back to GitHub. The newest release is open by default, and the row for the
+installed version is marked **Current**.
+
+The list is cached at `storages/qols/releases/cache.json` for six hours and refreshed on the next
+open of the card. **Check again** forces a refresh; if GitHub is unreachable or rate-limited, the
+cached releases stay visible with an error notice. Nothing is fetched when DSH starts or when the
+plugin loads — only when this card is shown or refreshed. Release bodies are rendered as React
+elements from a small safe markdown subset (no `innerHTML`, only `http`/`https` links).
+
+## Startup
+
+The plugin keeps startup work small: route and slot registration is synchronous and cheap, the usage
+ledger is read lazily on first use and warmed on a deferred timer, and the always-apply rules section
+is cached by file signature at `storages/qols/studio/rules-cache.json` so unchanged rule roots do not
+re-read and re-render every `.md` file on each launch. Release notes are never fetched at startup.
+
 ## Prompt Studio
 
 Open it from the Prompt Studio row above Workspaces or from **Settings → QoLs**. It is an overlay
@@ -143,11 +166,15 @@ Use it when the profile is managed outside DSH.
 | Usage ledger | `storages/qols/usage/ledger.jsonl` |
 | Studio commands | `storages/qols/studio/commands.json` |
 | Studio managed agents | `storages/qols/studio/agents.json` |
+| Studio rules cache | `storages/qols/studio/rules-cache.json` |
+| DSH release notes cache | `storages/qols/releases/cache.json` |
 
-`storages/` is inside your DSH home, usually `~/.dsh`. QoLs adds no telemetry or external network
-requests of its own: its routes are local, and the only outbound traffic is the harness model call
-used by Auto's judge (the task text goes to the selected judge model) plus `pnpm` when you run the
-Core update. The journal stores a SHA-256 prefix of the task, never its text. The plugin bundles no
+`storages/` is inside your DSH home, usually `~/.dsh`. QoLs adds no telemetry. Its routes are local;
+the outbound traffic is the harness model call used by Auto's judge (the task text goes to the
+selected judge model), `pnpm` when you run the Core update, and requests to
+`https://api.github.com/repos/deepseek-ai/deepseek-harness/releases?per_page=20` when the DSH
+release notes card is opened or refreshed (at most once per six hours unless **Check again** is
+pressed). The journal stores a SHA-256 prefix of the task, never its text. The plugin bundles no
 third-party brand artwork; `icon.svg` is its own mark.
 
 ## Development
@@ -170,7 +197,7 @@ dsh plugin --profile desktop add link:C:/path/to/dsh-qols
 |---|---|
 | `index.js` | plugin entry: `name` / `inject` / `Config` / `apply` |
 | `client.js` | browser bundle: Prompt Studio, Auto badge, settings UI |
-| `features/` | one module per capability: auto, usage, studio, liked, health |
+| `features/` | one module per capability: auto, usage, studio, liked, release-notes, health |
 | `scripts/` | `verify.mjs` and `bundle-check.mjs` |
 | `test/`, `suites/` | headless suites run by `node --test` |
 | `cordis.patch.yml` | the bundle's single loader row |
@@ -226,6 +253,8 @@ QoLs — небольшие удобства для DeepSeek Harness: маршр
   Deep — `v4-pro/max`; судья вызывается только в серой зоне (0.35–0.70).
 - **Стоимость** — карточка в футере сайдбара: расход за сегодня, баланс, пиковые/off-peak часы и
   строка стоимости каждого хода. Текст задач не сохраняется.
+- **DSH Release notes** — карточка в **Настройки → QoLs**: релизы DeepSeek Harness из официального
+  GitHub, отметка установленной версии, кэш на 6 часов и кнопка **Проверить снова**.
 - **Prompt Studio** — оверлей из списка панелей или из **Настройки → QoLs**: навыки, команды,
   правила, пресеты и глобальный `AGENTS.md`.
 - **Диагностика** — внизу **Настройки → QoLs**: статус каждой фичи и текст ошибки.

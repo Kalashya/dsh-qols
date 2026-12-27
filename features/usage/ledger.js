@@ -5,11 +5,13 @@
  * line budget. Records hold token counts, the model id, a session id and the
  * computed cost — never prompt or message text.
  *
- * The file is loaded once at startup (tail only) and kept in memory, so status
- * reads do not touch the disk on every poll.
- */
+ * The tail is loaded lazily: `warm()` reads it off the startup path, while any
+ * synchronous read falls back to a sync load, so callers never see an empty
+ * ledger just because they ran before the warm-up finished.
+*/
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { dshHome, writeAtomic } from '../util.js'
@@ -80,24 +82,63 @@ export class UsageLedger {
     this.log = typeof options.log === 'function' ? options.log : () => {}
     /** @type {object[]} */
     this.entries = []
-    this.#load()
+    this.#loaded = false
+    this.#warmPromise = null
   }
 
-  #load() {
-    try {
-      if (!existsSync(this.file)) return
-      const lines = readFileSync(this.file, 'utf8').split('\n').filter((line) => line.trim())
-      for (const line of lines.slice(-this.limit)) {
-        const entry = storedEntry(safeParse(line))
-        if (entry !== null) this.entries.push(entry)
-      }
-    } catch (error) {
-      this.log(`[qols-usage] ledger ignored (${this.file}): ${error instanceof Error ? error.message : String(error)}`)
+  #loaded
+  #warmPromise
+
+  #apply(text) {
+    const lines = String(text).split('\n').filter((line) => line.trim())
+    for (const line of lines.slice(-this.limit)) {
+      const entry = storedEntry(safeParse(line))
+      if (entry !== null) this.entries.push(entry)
     }
+  }
+
+  #ensureLoaded() {
+    if (this.#loaded) return
+    this.#loaded = true
+    try {
+      this.#apply(readFileSync(this.file, 'utf8'))
+    } catch (error) {
+      if (error?.code !== 'ENOENT') {
+        this.log(`[qols-usage] ledger ignored (${this.file}): ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+  }
+
+  /**
+   * Load the persisted tail without blocking plugin registration. Called from a
+   * deferred task after boot; resolutions are coalesced, and a synchronous
+   * access that wins the race leaves the warm-up with nothing to do.
+   */
+  warm() {
+    if (this.#loaded) return Promise.resolve(this)
+    if (this.#warmPromise !== null) return this.#warmPromise
+    this.#warmPromise = (async () => {
+      try {
+        const text = await readFile(this.file, 'utf8')
+        if (this.#loaded) return
+        this.#loaded = true
+        this.#apply(text)
+      } catch (error) {
+        if (this.#loaded) return
+        this.#loaded = true
+        if (error?.code !== 'ENOENT') {
+          this.log(`[qols-usage] ledger ignored (${this.file}): ${error instanceof Error ? error.message : String(error)}`)
+        }
+      } finally {
+        this.#warmPromise = null
+      }
+    })()
+    return this.#warmPromise
   }
 
   /** Persist one call and keep it in memory. Never throws into a model call. */
   append(record) {
+    this.#ensureLoaded()
     const entry = {
       at: timestamp(record.at) ?? Date.now(),
       day: typeof record.day === 'string' ? record.day : dayKey(timestamp(record.at) ?? Date.now()),
@@ -144,6 +185,7 @@ export class UsageLedger {
 
   /** Aggregates for one local day. */
   aggregate(day) {
+    this.#ensureLoaded()
     const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, total: 0 }
     const models = new Map()
     let calls = 0
@@ -193,6 +235,7 @@ export class UsageLedger {
    * @param {number} turn real turn number.
    */
   turnTotals(session, turn) {
+    this.#ensureLoaded()
     const wanted = number(turn)
     const tokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, total: 0 }
     const recent = []
@@ -217,6 +260,7 @@ export class UsageLedger {
 
   /** Newest first daily summaries, for the log route. */
   daily(days = 7) {
+    this.#ensureLoaded()
     const limit = Math.max(1, Math.min(90, Number(days) || 7))
     const keys = []
     const seen = new Set()
@@ -230,6 +274,7 @@ export class UsageLedger {
   }
 
   size() {
+    this.#ensureLoaded()
     return this.entries.length
   }
 }

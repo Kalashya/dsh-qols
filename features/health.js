@@ -82,6 +82,7 @@ const CHECKS = {
   usage: checkUsage,
   studio: checkStudio,
   liked: checkLiked,
+  releases: checkReleases,
 }
 
 /**
@@ -123,6 +124,20 @@ function checkStudio() {
     }
   }
   return { ok: true, detail }
+}
+
+function checkReleases() {
+  const file = qolsStorage('releases/cache.json')
+  if (!existsSync(file)) return { ok: true, detail: 'no cached releases yet' }
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8'))
+    if (raw === null || typeof raw !== 'object' || !Array.isArray(raw.releases)) {
+      return { ok: false, detail: 'the releases cache has no releases array' }
+    }
+    return { ok: true, detail: `${raw.releases.length} cached releases` }
+  } catch {
+    return { ok: false, detail: 'the releases cache is not valid JSON' }
+  }
 }
 
 /**

@@ -23,8 +23,8 @@ import {
   rmSync,
   statSync,
 } from 'node:fs'
-import { join } from 'node:path'
-import { dshHome, messageOf, writeAtomic } from '../util.js'
+import { dirname, join } from 'node:path'
+import { dshHome, messageOf, readOwnJson, writeAtomic } from '../util.js'
 import { workspaceProjectDir } from './roots.js'
 
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -204,6 +204,111 @@ export function renderRules(rules) {
   if (parts.length === 0) return ''
   const text = `# Rules (managed in Prompt Studio)\n\nThese instructions apply to every task in this workspace.\n\n${parts.join('\n\n')}`
   return text.length > MAX_TOTAL ? text.slice(0, MAX_TOTAL) : text
+}
+
+const RULES_CACHE_VERSION = 1
+
+/**
+ * File metadata that fully determines what `listRules` + `renderRules` would
+ * produce for the system-prompt mount: root directories plus every candidate
+ * rule file's size and timestamps. Reading it needs `readdirSync` and one
+ * `statSync` per file, never a file read or parse.
+ */
+function rulesSignature(roots, log) {
+  const dirs = {
+    project: typeof roots?.project?.dir === 'string' ? roots.project.dir : null,
+    user: typeof roots?.user?.dir === 'string' ? roots.user.dir : null,
+  }
+  const files = []
+  for (const source of ['project', 'user']) {
+    const root = roots?.[source] ?? null
+    if (root === null || typeof root.dir !== 'string') continue
+    let entries = []
+    try {
+      entries = readdirSync(root.dir, { withFileTypes: true })
+    } catch (error) {
+      if (error?.code === 'ENOENT') continue
+      log(`[qols] studio rules cache check skipped for ${root.dir}: ${messageOf(error)}`)
+      return null
+    }
+    for (const entry of entries) {
+      if (!entry.isFile() || !entry.name.endsWith('.md')) continue
+      const name = entry.name.slice(0, -'.md'.length)
+      if (!NAME.test(name)) continue
+      let info
+      try {
+        info = statSync(join(root.dir, entry.name))
+      } catch (error) {
+        if (error?.code === 'ENOENT') {
+          log(`[qols] studio rules cache check skipped for ${entry.name}: ${messageOf(error)}`)
+          return null
+        }
+        log(`[qols] studio rules cache check skipped for ${entry.name}: ${messageOf(error)}`)
+        return null
+      }
+      if (!info.isFile()) continue
+      files.push({ source, name, size: info.size, mtimeMs: info.mtimeMs, ctimeMs: info.ctimeMs })
+    }
+  }
+  files.sort((left, right) => left.name.localeCompare(right.name) || left.source.localeCompare(right.source))
+  return { dirs, files }
+}
+
+function sameRulesSignature(left, right) {
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') return false
+  if (left.dirs?.project !== right.dirs?.project || left.dirs?.user !== right.dirs?.user) return false
+  if (!Array.isArray(left.files) || !Array.isArray(right.files) || left.files.length !== right.files.length) return false
+  for (let index = 0; index < left.files.length; index += 1) {
+    const a = left.files[index]
+    const b = right.files[index]
+    if (a?.source !== b?.source || a?.name !== b?.name || a?.size !== b?.size
+      || a?.mtimeMs !== b?.mtimeMs || a?.ctimeMs !== b?.ctimeMs) return false
+  }
+  return true
+}
+
+/**
+ * Exact prompt text the host mounts at plugin load, using a persistent cache
+ * validated by file metadata so an unchanged rule set avoids reading and
+ * parsing every markdown file during startup. Any missing, unreadable or
+ * stale cache falls back to the full scan and refreshes the cache.
+ */
+export function rulesMountText(roots, options = {}) {
+  const log = typeof options.log === 'function' ? options.log : () => {}
+  const cacheFile = typeof options.cacheFile === 'string' && options.cacheFile !== ''
+    ? options.cacheFile
+    : join(dshHome(), 'storages', 'qols', 'studio', 'rules-cache.json')
+  const signature = rulesSignature(roots, log)
+  if (signature !== null) {
+    let cached = null
+    try {
+      cached = readOwnJson(cacheFile, null, log)
+    } catch (error) {
+      log(`[qols] studio rules cache unreadable: ${messageOf(error)}`)
+    }
+    if (cached !== null && typeof cached === 'object' && cached.version === RULES_CACHE_VERSION
+      && typeof cached.text === 'string' && sameRulesSignature(cached.signature, signature)) {
+      return cached.text
+    }
+  }
+  const rules = listRules(roots, log)
+  const text = renderRules(rules)
+  if (signature !== null) {
+    try {
+      mkdirSync(dirname(cacheFile), { recursive: true })
+      writeAtomic(cacheFile, `${JSON.stringify({
+        version: RULES_CACHE_VERSION,
+        signature,
+        count: rules.length,
+        bytes: Buffer.byteLength(text, 'utf8'),
+        updatedAt: new Date().toISOString(),
+        text,
+      }, null, 2)}\n`)
+    } catch (error) {
+      log(`[qols] studio rules cache not written: ${messageOf(error)}`)
+    }
+  }
+  return text
 }
 
 function targetFile(root, name) {

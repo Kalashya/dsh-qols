@@ -51,6 +51,8 @@ window.__ModuleLoader__.load({
     const STUDIO_RULES_ROUTE = '/api/dsh-qols/studio/rules'
     const STUDIO_AGENTS_ROUTE = '/api/dsh-qols/studio/agents'
     const STUDIO_INSTRUCTION_ROUTE = '/api/dsh-qols/studio/instruction'
+    const RELEASES_NOTES_ROUTE = '/api/dsh-qols/releases/notes'
+    const RELEASES_SOURCE_URL = 'https://github.com/deepseek-ai/deepseek-harness/releases'
     const NS = 'dsh-qols'
 
     const DICTS = {
@@ -108,6 +110,25 @@ window.__ModuleLoader__.load({
         usageLow: 'Low balance',
         usageSettingsSaved: 'Saved',
         usageSettingsFailed: 'Could not save',
+        releaseNotesTitle: 'DSH release notes',
+        releaseNotesHint: 'Official DeepSeek Harness releases from GitHub, compared with the installed DSH version. Notes are cached locally and refreshed every six hours.',
+        releaseNotesInstalled: 'Installed',
+        releaseNotesInstalledUnknown: 'Installed version unknown',
+        releaseNotesLatest: 'Latest',
+        releaseNotesUpdated: 'Updated',
+        releaseNotesRefresh: 'Check again',
+        releaseNotesRefreshing: 'Checking…',
+        releaseNotesGithub: 'GitHub releases',
+        releaseNotesOpenGithub: 'Open on GitHub',
+        releaseNotesCurrent: 'Current',
+        releaseNotesNewer: 'Newer',
+        releaseNotesPrerelease: 'Pre-release',
+        releaseNotesLoading: 'Loading release notes…',
+        releaseNotesEmpty: 'No releases yet',
+        releaseNotesEmptyBody: 'This release has no notes attached.',
+        releaseNotesFailed: 'Release notes are unavailable',
+        releaseNotesRefreshFailed: 'Could not refresh',
+        releaseNotesLanguage: 'Notes language',
         studioTitle: 'Prompt Studio',
         studioCardHint: 'Skills, rules, commands and agent presets in one place. The editor opens above the page, and every tab can also start from a short chat interview.',
         studioOpen: 'Open Prompt Studio',
@@ -314,6 +335,25 @@ window.__ModuleLoader__.load({
         usageLow: 'Низкий баланс',
         usageSettingsSaved: 'Сохранено',
         usageSettingsFailed: 'Не удалось сохранить',
+        releaseNotesTitle: 'Релизы DSH',
+        releaseNotesHint: 'Официальные релизы DeepSeek Harness с GitHub в сравнении с установленной версией DSH. Заметки кешируются локально и обновляются каждые шесть часов.',
+        releaseNotesInstalled: 'Установлено',
+        releaseNotesInstalledUnknown: 'Установленная версия неизвестна',
+        releaseNotesLatest: 'Последний',
+        releaseNotesUpdated: 'Обновлено',
+        releaseNotesRefresh: 'Проверить снова',
+        releaseNotesRefreshing: 'Проверяем…',
+        releaseNotesGithub: 'Релизы на GitHub',
+        releaseNotesOpenGithub: 'Открыть на GitHub',
+        releaseNotesCurrent: 'Текущий',
+        releaseNotesNewer: 'Новее',
+        releaseNotesPrerelease: 'Пре-релиз',
+        releaseNotesLoading: 'Загружаем релизы…',
+        releaseNotesEmpty: 'Релизов пока нет',
+        releaseNotesEmptyBody: 'У этого релиза нет заметок.',
+        releaseNotesFailed: 'Релизы недоступны',
+        releaseNotesRefreshFailed: 'Не удалось обновить',
+        releaseNotesLanguage: 'Язык заметок',
         studioTitle: 'Prompt Studio',
         studioCardHint: 'Навыки, правила, команды и пресеты агентов в одном месте. Редактор открывается поверх страницы, а каждую вкладку можно начать с короткого интервью в чате.',
         studioOpen: 'Открыть Prompt Studio',
@@ -716,6 +756,54 @@ window.__ModuleLoader__.load({
       ".qols-studio-dialog-head .qols-dialog-close{margin-top:-2px}",
       "@media (max-width:760px){.qols-studio-dialog{width:calc(100vw - 48px);max-height:calc(100vh - 48px)}.qols-studio-dialog-head{padding:14px 12px 12px 16px}.qols-studio-shell{display:flex;flex-direction:column;max-width:100%}.qols-studio-nav{width:100%;max-width:100%;padding:8px 10px;border-right:0;border-bottom:0.5px solid var(--dsw-alias-border-l1);flex:none}.qols-studio-pane{width:100%;max-width:100%}.qols-studio-tabs{flex-direction:row;flex-wrap:wrap;gap:4px;max-width:100%}.qols-studio-tab{width:auto;flex:1 1 auto;padding:6px 10px;gap:8px}.qols-studio-tab-hint{display:none}.qols-studio-tab-icon{width:24px;height:24px}.qols-studio-head{padding:14px 16px 12px}.qols-studio-body{padding:12px 16px 16px;max-width:100%}.qols-studio-toolbar{width:100%;justify-content:flex-start}.qols-studio-search{flex:1 1 180px}}",
       "@media (max-width:560px){.qols-dialog-overlay{padding:8px}.qols-dialog{width:calc(100vw - 16px)}.qols-studio-dialog{width:calc(100vw - 16px);height:calc(100vh - 16px);max-height:calc(100vh - 16px)}.qols-studio-dialog-subtitle{display:none}.qols-studio-dialog-head{gap:8px;padding:12px}.qols-studio-dialog-mark{width:30px;height:30px}.qols-studio-nav{padding:8px}.qols-studio-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.qols-studio-tab{width:auto;padding:6px 8px;gap:7px}.qols-studio-tab:last-child{grid-column:1/-1}.qols-studio-head{padding:12px 12px 10px;gap:10px}.qols-studio-toolbar{width:100%;gap:6px}.qols-studio-toolbar .qols-studio-button{flex:1 1 auto}.qols-studio-search{flex:1 1 100%;max-width:none}.qols-studio-body{padding:10px 12px 14px}.qols-studio-row{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px}.qols-studio-row .qols-studio-actions{justify-content:flex-end;flex-wrap:wrap}.qols-studio-form-grid{grid-template-columns:minmax(0,1fr)}.qols-studio-form{padding:12px}.qols-studio-row>.qols-studio-form{margin-top:4px;padding:12px}.qols-studio-form-actions{flex-wrap:wrap}.qols-studio-form-actions .qols-studio-button{flex:1 1 auto}}",
+      ".qols-release-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:28px}",
+      ".qols-release-head>.qols-feature-title{flex:1 1 180px}",
+      ".qols-release-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none;max-width:100%}",
+      ".qols-feature-edit:disabled{opacity:.4;cursor:default}",
+      "@media (hover: hover){.qols-feature-edit:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}",
+      ".qols-release-source{display:inline-flex;align-items:center;gap:4px;min-width:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);text-decoration:none;white-space:nowrap}",
+      "@media (hover: hover){.qols-release-source:hover{color:var(--dsw-alias-label-primary);text-decoration:underline}}",
+      ".qols-release-summary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
+      ".qols-release-chip{display:inline-flex;align-items:baseline;gap:5px;min-width:0;max-width:100%;padding:2px 8px;border-radius:999px;border:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}",
+      ".qols-release-chip-label{font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);letter-spacing:.03em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);white-space:nowrap}",
+      ".qols-release-chip-value{font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}",
+      ".qols-release-list{display:flex;flex-direction:column;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);overflow:hidden;min-width:0}",
+      ".qols-release-item{min-width:0}",
+      ".qols-release-item+.qols-release-item{border-top:0.5px solid var(--dsw-alias-border-l1)}",
+      ".qols-release-trigger{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-width:0;padding:11px 14px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background 120ms ease}",
+      "@media (hover: hover){.qols-release-trigger:hover{background:var(--dsw-alias-interactive-bg-hover)}}",
+      ".qols-release-trigger:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}",
+      ".qols-release-main{display:flex;flex-direction:column;gap:4px;min-width:0}",
+      ".qols-release-title-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
+      ".qols-release-tag{font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere;min-width:0}",
+      ".qols-release-sub{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;min-width:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-tertiary)}",
+      ".qols-release-name{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;min-width:0}",
+      ".qols-release-date{white-space:nowrap;font-variant-numeric:tabular-nums}",
+      ".qols-release-chevron{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:none;color:var(--dsw-alias-label-tertiary);transition:transform 120ms ease}",
+      ".qols-release-chevron svg{width:14px;height:14px;display:block}",
+      ".qols-release-item[data-open=\"true\"] .qols-release-chevron{transform:rotate(180deg)}",
+      ".qols-release-body{display:flex;flex-direction:column;gap:10px;padding:0 14px 14px;min-width:0}",
+      ".qols-release-body-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}",
+      ".qols-release-lang{display:inline-flex;align-items:center;gap:2px;padding:2px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2)}",
+      ".qols-release-lang-button{height:24px;padding:0 9px;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);cursor:pointer}",
+      "@media (hover: hover){.qols-release-lang-button:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}}",
+      ".qols-release-lang-button[aria-pressed=\"true\"]{background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary)}",
+      ".qols-release-link{display:inline-flex;align-items:center;gap:4px;min-width:0;font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-weight:500;color:var(--dsw-alias-link);text-decoration:none;overflow-wrap:anywhere}",
+      "@media (hover: hover){.qols-release-link:hover{text-decoration:underline}}",
+      ".qols-release-notes{max-height:420px;overflow:auto;min-width:0;padding:12px 14px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:19px;overflow-wrap:anywhere}",
+      ".qols-release-h{margin:12px 0 6px;font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary)}",
+      ".qols-release-notes>.qols-release-h:first-child{margin-top:0}",
+      ".qols-release-p{margin:0 0 8px}",
+      ".qols-release-ul,.qols-release-ol{margin:0 0 8px;padding-left:18px}",
+      ".qols-release-li{margin:0 0 4px}",
+      ".qols-release-notes>.qols-release-p:last-child,.qols-release-notes>.qols-release-ul:last-child,.qols-release-notes>.qols-release-ol:last-child{margin-bottom:0}",
+      ".qols-release-strong{font-weight:500;color:var(--dsw-alias-label-primary)}",
+      ".qols-release-code{padding:1px 4px;border-radius:var(--dsw-radius-xs);background:var(--dsw-alias-bg-layer-3);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-primary)}",
+      ".qols-release-pre{margin:0 0 8px;max-width:100%;overflow:auto;padding:10px 12px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:17px;white-space:pre;color:var(--dsw-alias-label-secondary)}",
+      ".qols-release-notes a{color:var(--dsw-alias-link);text-decoration:none;overflow-wrap:anywhere}",
+      "@media (hover: hover){.qols-release-notes a:hover{text-decoration:underline}}",
+      ".qols-release-no-notes{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary)}",
+      "@media (max-width:560px){.qols-release-actions{width:100%}.qols-release-actions .qols-feature-edit{flex:1 1 auto}.qols-release-trigger{padding:10px 12px}.qols-release-body{padding:0 12px 12px}.qols-release-notes{max-height:320px;padding:10px 12px}}",
       ".qols-row-glyph{display:inline-flex;align-items:center;justify-content:center}",
       "button[data-qols-row=\"true\"]{flex:none}",
       "button[data-qols-row=\"true\"][data-qols-open=\"true\"]{background-color:var(--dsw-alias-interactive-bg-hover)}",
@@ -1540,6 +1628,7 @@ window.__ModuleLoader__.load({
       rules: ['path', { d: 'M5.5 4.2h7.3M5.5 8h7.3M5.5 11.8h7.3M2.6 4.2h.1M2.6 8h.1M2.6 11.8h.1' }],
       agents: ['path', { d: 'M8 8.1a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2zM2.9 13.4c.6-2.3 2.6-3.6 5.1-3.6s4.5 1.3 5.1 3.6' }],
       instruction: ['path', { d: 'M4 2.2h4.8L12 5.4v8.4H4V2.2zM8.8 2.2v3.2H12M6 8.2h4M6 10.8h4' }],
+      releases: ['path', { d: 'M3.2 2.4h9.6v11.2H3.2zM5.4 5.2h5.2M5.4 7.8h5.2M5.4 10.4h3.2' }],
     }
 
     /** Small stroke glyph per Studio tab; no external icon dependency. */
@@ -3401,6 +3490,384 @@ window.__ModuleLoader__.load({
     }
 
 
+    /** Human date for one GitHub release. */
+    function releaseDate(iso) {
+      const date = new Date(iso)
+      if (Number.isNaN(date.getTime())) return ''
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+    }
+
+    /** Short date and time for the cache's last refresh. */
+    function releaseUpdated(iso) {
+      const date = new Date(iso)
+      if (Number.isNaN(date.getTime())) return ''
+      return date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    }
+
+    /** Accept only safe http(s) URLs from payloads and markdown notes. */
+    function safeReleaseUrl(value) {
+      if (typeof value !== 'string' || value.trim() === '') return null
+      const text = value.trim()
+      if (!/^https?:\/\//i.test(text)) return null
+      try {
+        const url = new URL(text)
+        if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+        return url.href
+      } catch {
+        return null
+      }
+    }
+
+    /**
+     * Render one line of release-note markdown as React nodes. No HTML is ever
+     * injected: only text, safe links, inline code and emphasis nodes.
+     */
+    function releaseInline(text, prefix) {
+      const source = String(text ?? '')
+      const nodes = []
+      let plain = ''
+      let index = 0
+      let key = 0
+      const flush = () => {
+        if (plain !== '') {
+          nodes.push(plain)
+          plain = ''
+        }
+      }
+      const add = (node) => {
+        flush()
+        nodes.push(node)
+        key += 1
+      }
+      while (index < source.length) {
+        const rest = source.slice(index)
+        const code = /^`([^`]+)`/.exec(rest)
+        if (code !== null) {
+          add(h('code', { key: prefix + '-i' + key, className: 'qols-release-code' }, code[1]))
+          index += code[0].length
+          continue
+        }
+        const bold = /^\*\*([^*\n]+)\*\*/.exec(rest)
+        if (bold !== null) {
+          add(h('strong', { key: prefix + '-i' + key, className: 'qols-release-strong' }, releaseInline(bold[1], prefix + '-b' + key)))
+          index += bold[0].length
+          continue
+        }
+        const italic = /^\*([^*\n]+)\*/.exec(rest)
+        if (italic !== null) {
+          add(h('em', { key: prefix + '-i' + key }, releaseInline(italic[1], prefix + '-e' + key)))
+          index += italic[0].length
+          continue
+        }
+        const link = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/.exec(rest)
+        if (link !== null) {
+          const href = safeReleaseUrl(link[2])
+          if (href !== null) add(h('a', { key: prefix + '-i' + key, href, target: '_blank', rel: 'noopener noreferrer' }, releaseInline(link[1], prefix + '-a' + key)))
+          else add(link[1])
+          index += link[0].length
+          continue
+        }
+        const bare = /^https?:\/\/[^\s<>()]+/.exec(rest)
+        if (bare !== null) {
+          let raw = bare[0]
+          let tail = ''
+          while (/[.,;:!?]$/.test(raw)) {
+            tail = raw.slice(-1) + tail
+            raw = raw.slice(0, -1)
+          }
+          const href = safeReleaseUrl(raw)
+          if (href !== null) add(h('a', { key: prefix + '-i' + key, href, target: '_blank', rel: 'noopener noreferrer' }, raw))
+          else add(raw)
+          if (tail !== '') plain += tail
+          index += bare[0].length
+          continue
+        }
+        plain += source[index]
+        index += 1
+      }
+      flush()
+      return nodes
+    }
+
+    /** Render release-note markdown blocks (headings, lists, paragraphs, fences). */
+    function releaseMarkdown(text, baseKey) {
+      const lines = String(text ?? '').split('\n')
+      const blocks = []
+      let index = 0
+      let block = 0
+      const nextKey = () => baseKey + '-' + (block++)
+      while (index < lines.length) {
+        const raw = lines[index]
+        const trimmed = raw.trim()
+        if (trimmed === '') {
+          index += 1
+          continue
+        }
+        if (/^```/.test(trimmed)) {
+          const code = []
+          index += 1
+          while (index < lines.length && !/^```/.test(lines[index].trim())) {
+            code.push(lines[index])
+            index += 1
+          }
+          if (index < lines.length) index += 1
+          blocks.push(h('pre', { key: nextKey(), className: 'qols-release-pre' }, code.join('\n')))
+          continue
+        }
+        const heading = /^(#{1,6})\s+(.*)$/.exec(trimmed)
+        if (heading !== null) {
+          const key = nextKey()
+          blocks.push(h('h3', { key, className: 'qols-release-h' }, releaseInline(heading[2], key)))
+          index += 1
+          continue
+        }
+        const bullet = /^[-*+]\s+/
+        const ordered = /^\d+[.)]\s+/
+        if (bullet.test(trimmed) || ordered.test(trimmed)) {
+          const isOrdered = ordered.test(trimmed)
+          const marker = isOrdered ? ordered : bullet
+          const items = []
+          while (index < lines.length) {
+            const current = lines[index].trim()
+            if (current === '') break
+            const item = marker.exec(current)
+            if (item !== null) {
+              items.push(current.slice(item[0].length).trim())
+              index += 1
+              continue
+            }
+            if (/^(#{1,6}\s|```)/.test(current)) break
+            if (items.length > 0) {
+              items[items.length - 1] = items[items.length - 1] + ' ' + current
+              index += 1
+              continue
+            }
+            break
+          }
+          const key = nextKey()
+          blocks.push(h(isOrdered ? 'ol' : 'ul', { key, className: isOrdered ? 'qols-release-ol' : 'qols-release-ul' },
+            items.map((item, itemIndex) => h('li', { key: key + '-' + itemIndex, className: 'qols-release-li' }, releaseInline(item, key + '-' + itemIndex)))))
+          continue
+        }
+        const paragraph = []
+        while (index < lines.length) {
+          const current = lines[index].trim()
+          if (current === '') break
+          if (/^(#{1,6}\s|```)/.test(current) || bullet.test(current) || ordered.test(current)) break
+          paragraph.push(current)
+          index += 1
+        }
+        if (paragraph.length === 0) {
+          index += 1
+          continue
+        }
+        const key = nextKey()
+        blocks.push(h('p', { key, className: 'qols-release-p' }, releaseInline(paragraph.join(' '), key)))
+      }
+      return blocks
+    }
+
+    /** Read the chosen language of one release, falling back to the other. */
+    function releaseNotesText(notes, language) {
+      if (notes === null || typeof notes !== 'object') return ''
+      if (language === 'zh' && typeof notes.zh === 'string' && notes.zh !== '') return notes.zh
+      if (typeof notes.en === 'string' && notes.en !== '') return notes.en
+      if (typeof notes.zh === 'string' && notes.zh !== '') return notes.zh
+      return ''
+    }
+
+    /**
+     * Settings card with the official DSH release notes: installed version,
+     * newest release, a refresh button and one expandable entry per GitHub
+     * release. Release bodies are rendered as React text, never as HTML.
+     */
+    function ReleaseNotesPanel() {
+      const [data, setData] = React.useState(null)
+      const [error, setError] = React.useState('')
+      const [busy, setBusy] = React.useState(false)
+      const [expandedTag, setExpandedTag] = React.useState(null)
+      const [lang, setLang] = React.useState('en')
+
+      React.useEffect(() => {
+        let cancelled = false
+        async function load() {
+          setBusy(true)
+          try {
+            let payload = await getJson(RELEASES_NOTES_ROUTE)
+            if (cancelled) return
+            if (payload !== null && typeof payload === 'object' && payload.stale === true) {
+              try {
+                const fresh = await getJson(RELEASES_NOTES_ROUTE + '?refresh=1')
+                if (cancelled) return
+                if (fresh !== null && typeof fresh === 'object') payload = fresh
+              } catch (failure) {
+                if (!cancelled) setError(messageOf(failure))
+              }
+            }
+            if (!cancelled && payload !== null && typeof payload === 'object') setData(payload)
+          } catch (failure) {
+            if (!cancelled) setError(messageOf(failure))
+          } finally {
+            if (!cancelled) setBusy(false)
+          }
+        }
+        void load()
+        return () => { cancelled = true }
+      }, [])
+
+      async function refresh() {
+        setBusy(true)
+        try {
+          const payload = await getJson(RELEASES_NOTES_ROUTE + '?refresh=1')
+          if (payload === null || typeof payload !== 'object') throw new Error(t('releaseNotesFailed'))
+          setData(payload)
+          setError('')
+        } catch (failure) {
+          setError(messageOf(failure))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      const releases = data !== null && Array.isArray(data.releases)
+        ? data.releases.filter((item) => item !== null && typeof item === 'object' && typeof item.tag === 'string')
+        : []
+      const installed = data !== null && data.installed !== null && typeof data.installed === 'object' ? data.installed : {}
+      const installedVersion = typeof installed.version === 'string' ? installed.version : ''
+      const latest = data !== null && data.latest !== null && typeof data.latest === 'object' ? data.latest : null
+      const latestVersion = latest !== null && typeof latest.version === 'string' ? latest.version : ''
+      const fetchedAt = data !== null && typeof data.fetchedAt === 'string' ? data.fetchedAt : ''
+      const refreshError = data !== null && typeof data.refreshError === 'string' ? data.refreshError : ''
+      const sourceUrl = safeReleaseUrl(data !== null ? data.sourceUrl : null) || RELEASES_SOURCE_URL
+      const defaultRelease = releases[0] || null
+      const effectiveTag = expandedTag === null ? (defaultRelease === null ? '' : defaultRelease.tag) : expandedTag
+
+      const rows = releases.map((release) => {
+        const open = release.tag === effectiveTag
+        const safeTag = String(release.tag).replace(/[^A-Za-z0-9_-]/g, '-')
+        const panelId = 'qols-release-panel-' + safeTag
+        const date = releaseDate(release.publishedAt)
+        const name = typeof release.name === 'string' && release.name !== '' && release.name !== release.tag ? release.name : ''
+        const notes = release.notes !== null && typeof release.notes === 'object' ? release.notes : {}
+        const bothLanguages = typeof notes.en === 'string' && notes.en !== '' && typeof notes.zh === 'string' && notes.zh !== ''
+        const noteLanguage = lang === 'zh' && typeof notes.zh === 'string' && notes.zh !== '' ? 'zh' : 'en'
+        const noteText = releaseNotesText(notes, noteLanguage)
+        const releaseUrl = safeReleaseUrl(release.htmlUrl) || RELEASES_SOURCE_URL
+        return h('div', {
+          key: release.tag,
+          className: 'qols-release-item',
+          'data-open': open ? 'true' : 'false',
+        },
+          h('button', {
+            type: 'button',
+            className: 'qols-release-trigger',
+            'aria-expanded': open ? 'true' : 'false',
+            'aria-controls': panelId,
+            onClick: () => setExpandedTag(open ? '' : release.tag),
+          },
+            h('span', { className: 'qols-release-main' },
+              h('span', { className: 'qols-release-title-line' },
+                h('span', { className: 'qols-release-tag' }, typeof release.version === 'string' && release.version !== '' ? release.version : release.tag),
+                release.current === true ? h('span', { className: 'qols-studio-badge', 'data-tone': 'success' }, t('releaseNotesCurrent')) : null,
+                release.newer === true ? h('span', { className: 'qols-studio-badge', 'data-source': 'project' }, t('releaseNotesNewer')) : null,
+                release.prerelease === true ? h('span', { className: 'qols-studio-badge', 'data-tone': 'warn' }, t('releaseNotesPrerelease')) : null,
+              ),
+              h('span', { className: 'qols-release-sub' },
+                name !== '' ? h('span', { className: 'qols-release-name' }, name) : null,
+                date !== '' ? h('span', { className: 'qols-release-date' }, date) : null,
+              ),
+            ),
+            h('span', { className: 'qols-release-chevron', 'aria-hidden': 'true' },
+              h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round', strokeLinejoin: 'round' },
+                h('path', { d: 'M4 6l4 4 4-4' }))),
+          ),
+          open
+            ? h('div', { id: panelId, className: 'qols-release-body' },
+              h('div', { className: 'qols-release-body-head' },
+                bothLanguages
+                  ? h('div', { className: 'qols-release-lang', role: 'group', 'aria-label': t('releaseNotesLanguage') },
+                    h('button', {
+                      type: 'button',
+                      className: 'qols-release-lang-button',
+                      'aria-pressed': noteLanguage === 'en' ? 'true' : 'false',
+                      onClick: () => setLang('en'),
+                    }, 'EN'),
+                    h('button', {
+                      type: 'button',
+                      className: 'qols-release-lang-button',
+                      'aria-pressed': noteLanguage === 'zh' ? 'true' : 'false',
+                      onClick: () => setLang('zh'),
+                    }, '中文'),
+                  )
+                  : null,
+                h('a', {
+                  className: 'qols-release-link',
+                  href: releaseUrl,
+                  target: '_blank',
+                  rel: 'noopener noreferrer',
+                }, t('releaseNotesOpenGithub')),
+              ),
+              noteText !== ''
+                ? h('div', { className: 'qols-release-notes' }, releaseMarkdown(noteText, 'qols-release-' + safeTag))
+                : h('p', { className: 'qols-release-no-notes' }, t('releaseNotesEmptyBody')),
+            )
+            : null,
+        )
+      })
+
+      return h('section', { className: 'qols-card qols-release-notes-card', 'aria-labelledby': 'qols-release-notes-title' },
+        h('div', { className: 'qols-release-head' },
+          h('h4', { className: 'qols-feature-title', id: 'qols-release-notes-title' }, t('releaseNotesTitle')),
+          h('div', { className: 'qols-release-actions' },
+            h('a', {
+              className: 'qols-release-source',
+              href: sourceUrl,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            }, t('releaseNotesGithub')),
+            h('button', {
+              type: 'button',
+              className: 'qols-feature-edit qols-release-refresh',
+              disabled: busy,
+              onClick: () => { void refresh() },
+            }, busy ? t('releaseNotesRefreshing') : t('releaseNotesRefresh')),
+          ),
+        ),
+        h('p', { className: 'qols-feature-desc' }, t('releaseNotesHint')),
+        error !== '' ? h('p', { className: 'qols-dialog-error qols-studio-note', role: 'status' }, t('releaseNotesFailed') + ': ' + error) : null,
+        refreshError !== '' ? h('p', { className: 'qols-dialog-error qols-studio-note', role: 'status' }, t('releaseNotesRefreshFailed') + ': ' + refreshError) : null,
+        data !== null
+          ? h('div', { className: 'qols-release-summary' },
+            h('span', { className: 'qols-release-chip' },
+              h('span', { className: 'qols-release-chip-label' }, t('releaseNotesInstalled')),
+              h('span', { className: 'qols-release-chip-value' }, installedVersion !== '' ? installedVersion : '—'),
+            ),
+            installedVersion === '' ? h('span', { className: 'qols-studio-hint' }, t('releaseNotesInstalledUnknown')) : null,
+            latestVersion !== ''
+              ? h('span', { className: 'qols-release-chip' },
+                h('span', { className: 'qols-release-chip-label' }, t('releaseNotesLatest')),
+                h('span', { className: 'qols-release-chip-value' }, latestVersion),
+              )
+              : null,
+            releaseUpdated(fetchedAt) !== ''
+              ? h('span', { className: 'qols-release-chip' },
+                h('span', { className: 'qols-release-chip-label' }, t('releaseNotesUpdated')),
+                h('span', { className: 'qols-release-chip-value' }, releaseUpdated(fetchedAt)),
+              )
+              : null,
+          )
+          : null,
+        data === null
+          ? (busy || error === ''
+            ? h('div', { className: 'qols-studio-skeleton', role: 'status', 'aria-label': t('releaseNotesLoading') }, h('span'), h('span'), h('span'))
+            : null)
+          : releases.length === 0
+            ? h(StudioEmpty, { icon: 'releases', text: t('releaseNotesEmpty') })
+            : h('div', { className: 'qols-release-list' }, rows),
+      )
+    }
+
+
     function QolsSettings() {
       const [openId, setOpenId] = React.useState('')
       const [studioCardOpen, setStudioCardOpen] = React.useState(false)
@@ -3431,6 +3898,7 @@ window.__ModuleLoader__.load({
           : null,
         h('div', { className: 'qols-stack' },
           h(UsageSettings),
+          h(ReleaseNotesPanel),
           h(StudioCard, { onOpen: () => setStudioCardOpen(true) }),
           h(DiagnosticsPanel),
         ),
