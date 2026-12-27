@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-27
+
 ### Added
 
 - **DSH release notes in Settings → QoLs** — a new card lists official DeepSeek Harness releases from
