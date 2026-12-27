@@ -627,7 +627,7 @@ walk(editingTree, (node) => {
 if (inlineForm === null) throw new Error('the edit form must render inside the edited row')
 
 // Release notes: a settings card with the installed/latest versions, cache time,
-// expandable releases, safe markdown links and a refresh action.
+// a release dropdown that shows one selected release, safe markdown links and a refresh action.
 let releasePanelType
 walk(tree, (node) => {
   if (typeof node.type === 'function' && node.type.name === 'ReleaseNotesPanel') releasePanelType = node.type
@@ -673,19 +673,38 @@ scenario.plan = [releasePayload, '', false, null, 'en']
 scenario.queue = 5
 const releaseTree = mount(() => releasePanelType())
 const releaseText = collectText(releaseTree, []).join(' ')
-for (const expected of ['DSH release notes', 'Installed', '0.4.0-rc.1', 'Latest', '0.4.0-rc.2', 'Current', 'Newer', 'Pre-release', 'New Features', 'Faster startup', 'Open on GitHub', 'GitHub releases', 'Check again']) {
+for (const expected of ['DSH release notes', 'Release', 'Installed', '0.4.0-rc.1', 'Latest', '0.4.0-rc.2', 'Newer', 'Pre-release', 'New Features', 'Faster startup', 'Open on GitHub', 'GitHub releases', 'Check again']) {
   if (!releaseText.includes(expected)) throw new Error(`release notes card misses "${expected}": ${releaseText.slice(0, 400)}`)
 }
 if (releaseText.includes('新增功能')) throw new Error('release notes must show the selected language only')
 let releaseBodies = 0
 let releaseBadHtml = 0
+let releaseSelect = null
+let releaseLabel = null
+const releaseOptionNodes = []
 const releaseLinks = []
 walk(releaseTree, (node) => {
   if (node.props?.className === 'qols-release-body') releaseBodies += 1
   if (node.props?.dangerouslySetInnerHTML !== undefined) releaseBadHtml += 1
+  if (node.type === 'select') releaseSelect = node
+  if (node.type === 'label' && node.props?.htmlFor === 'qols-release-select') releaseLabel = node
+  if (node.type === 'option') releaseOptionNodes.push(node)
   if (node.type === 'a') releaseLinks.push(node)
 })
-if (releaseBodies !== 1) throw new Error(`expected the newest release open, got ${releaseBodies} bodies`)
+if (releaseBodies !== 1) throw new Error(`expected one selected release detail, got ${releaseBodies} bodies`)
+if (releaseSelect === null || releaseSelect.props?.className !== 'qols-release-select') throw new Error('release notes card has no release dropdown')
+if (releaseSelect.props.value !== 'dsh-v0.4.0-rc.2') throw new Error(`expected the newest release selected, got ${releaseSelect.props.value}`)
+if (typeof releaseSelect.props.onChange !== 'function') throw new Error('release dropdown must handle selection changes')
+if (releaseLabel === null || collectText(releaseLabel, []).join(' ') !== 'Release') throw new Error('release dropdown has no label')
+if (releaseOptionNodes.length !== 2) throw new Error(`expected two release options, got ${releaseOptionNodes.length}`)
+const releaseOptionText = releaseOptionNodes.map((node) => collectText(node, []).join(' ')).join(' | ')
+if (!releaseOptionText.includes('0.4.0-rc.2') || !releaseOptionText.includes('0.4.0-rc.1')) throw new Error(`release options miss versions: ${releaseOptionText}`)
+let oldReleaseListNodes = 0
+walk(releaseTree, (node) => {
+  const className = typeof node.props?.className === 'string' ? node.props.className : ''
+  if (className.includes('qols-release-list') || className.includes('qols-release-trigger')) oldReleaseListNodes += 1
+})
+if (oldReleaseListNodes !== 0) throw new Error('release notes must not render the old accordion list')
 if (releaseBadHtml !== 0) throw new Error('release notes must never set innerHTML')
 for (const link of releaseLinks) {
   const href = String(link.props?.href ?? '')
@@ -703,6 +722,21 @@ await new Promise((resolve) => setTimeout(resolve, 0))
 if (!releaseCalls.some((url) => url === '/api/dsh-qols/releases/notes?refresh=1')) {
   throw new Error(`refresh must request a fresh snapshot, got ${JSON.stringify(releaseCalls)}`)
 }
+// Selecting another release swaps the single detail pane to that release.
+scenario.plan = [releasePayload, '', false, 'dsh-v0.4.0-rc.1', 'en']
+scenario.queue = 5
+const selectedTree = mount(() => releasePanelType())
+const selectedText = collectText(selectedTree, []).join(' ')
+if (!selectedText.includes('Fixes') || !selectedText.includes('Stable reconnect') || !selectedText.includes('Current')) throw new Error(`selected release notes must render: ${selectedText.slice(0, 400)}`)
+if (selectedText.includes('Faster startup')) throw new Error('release dropdown must render only the selected release notes')
+let selectedSelect = null
+let selectedBodies = 0
+walk(selectedTree, (node) => {
+  if (node.type === 'select') selectedSelect = node
+  if (node.props?.className === 'qols-release-body') selectedBodies += 1
+})
+if (selectedSelect === null || selectedSelect.props.value !== 'dsh-v0.4.0-rc.1') throw new Error('release dropdown must reflect the selected release')
+if (selectedBodies !== 1) throw new Error(`expected one selected release body, got ${selectedBodies}`)
 // Chinese switch and cached failure banner.
 scenario.plan = [releasePayload, '', false, 'dsh-v0.4.0-rc.2', 'zh']
 scenario.queue = 5

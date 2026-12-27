@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-27
+
+### Changed
+
+- **Release notes selector** — the Settings → QoLs release notes card now uses a **Release** dropdown
+  and shows notes for one selected release in a compact bounded pane instead of expanding all
+  releases in a long list. The newest release stays selected by default.
+
 ## [1.1.2] - 2026-12-27
 
 ### Added

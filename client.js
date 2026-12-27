@@ -111,6 +111,7 @@ window.__ModuleLoader__.load({
         usageSettingsSaved: 'Saved',
         usageSettingsFailed: 'Could not save',
         releaseNotesTitle: 'DSH release notes',
+        releaseNotesSelect: 'Release',
         releaseNotesHint: 'Official DeepSeek Harness releases from GitHub, compared with the installed DSH version. Notes are cached locally and refreshed every six hours.',
         releaseNotesInstalled: 'Installed',
         releaseNotesInstalledUnknown: 'Installed version unknown',
@@ -336,6 +337,7 @@ window.__ModuleLoader__.load({
         usageSettingsSaved: 'Сохранено',
         usageSettingsFailed: 'Не удалось сохранить',
         releaseNotesTitle: 'Релизы DSH',
+        releaseNotesSelect: 'Релиз',
         releaseNotesHint: 'Официальные релизы DeepSeek Harness с GitHub в сравнении с установленной версией DSH. Заметки кешируются локально и обновляются каждые шесть часов.',
         releaseNotesInstalled: 'Установлено',
         releaseNotesInstalledUnknown: 'Установленная версия неизвестна',
@@ -767,22 +769,23 @@ window.__ModuleLoader__.load({
       ".qols-release-chip{display:inline-flex;align-items:baseline;gap:5px;min-width:0;max-width:100%;padding:2px 8px;border-radius:999px;border:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}",
       ".qols-release-chip-label{font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);letter-spacing:.03em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);white-space:nowrap}",
       ".qols-release-chip-value{font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere}",
-      ".qols-release-list{display:flex;flex-direction:column;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1);overflow:hidden;min-width:0}",
-      ".qols-release-item{min-width:0}",
-      ".qols-release-item+.qols-release-item{border-top:0.5px solid var(--dsw-alias-border-l1)}",
-      ".qols-release-trigger{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-width:0;padding:11px 14px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background 120ms ease}",
-      "@media (hover: hover){.qols-release-trigger:hover{background:var(--dsw-alias-interactive-bg-hover)}}",
-      ".qols-release-trigger:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:-2px}",
+      ".qols-release-view{display:flex;flex-direction:column;gap:10px;min-width:0}",
+      ".qols-release-picker{display:flex;flex-direction:column;gap:5px;min-width:0}",
+      ".qols-release-picker-label{font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);letter-spacing:.03em;text-transform:uppercase;line-height:14px;color:var(--dsw-alias-label-tertiary)}",
+      ".qols-release-select-wrap{position:relative;display:flex;align-items:center;min-width:0}",
+      ".qols-release-select{-webkit-appearance:none;appearance:none;width:100%;height:36px;min-width:0;padding:0 34px 0 10px;border:0.5px solid var(--dsw-alias-border-l3);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-weight:500;text-overflow:ellipsis;cursor:pointer}",
+      "@media (hover: hover){.qols-release-select:hover{border-color:var(--dsw-alias-border-l4)}}",
+      ".qols-release-select:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}",
+      ".qols-release-select-chevron{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-label-tertiary);pointer-events:none}",
+      ".qols-release-select-chevron svg{width:14px;height:14px;display:block}",
       ".qols-release-main{display:flex;flex-direction:column;gap:4px;min-width:0}",
       ".qols-release-title-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}",
       ".qols-release-tag{font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary);overflow-wrap:anywhere;min-width:0}",
       ".qols-release-sub{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;min-width:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-tertiary)}",
       ".qols-release-name{color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;min-width:0}",
       ".qols-release-date{white-space:nowrap;font-variant-numeric:tabular-nums}",
-      ".qols-release-chevron{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:none;color:var(--dsw-alias-label-tertiary);transition:transform 120ms ease}",
-      ".qols-release-chevron svg{width:14px;height:14px;display:block}",
-      ".qols-release-item[data-open=\"true\"] .qols-release-chevron{transform:rotate(180deg)}",
-      ".qols-release-body{display:flex;flex-direction:column;gap:10px;padding:0 14px 14px;min-width:0}",
+      ".qols-release-body{display:flex;flex-direction:column;gap:12px;min-width:0;padding:12px 14px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-1)}",
+      ".qols-release-selected-head{display:flex;flex-direction:column;gap:4px;min-width:0}",
       ".qols-release-body-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}",
       ".qols-release-lang{display:inline-flex;align-items:center;gap:2px;padding:2px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2)}",
       ".qols-release-lang-button{height:24px;padding:0 9px;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);cursor:pointer}",
@@ -790,7 +793,7 @@ window.__ModuleLoader__.load({
       ".qols-release-lang-button[aria-pressed=\"true\"]{background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary)}",
       ".qols-release-link{display:inline-flex;align-items:center;gap:4px;min-width:0;font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-weight:500;color:var(--dsw-alias-link);text-decoration:none;overflow-wrap:anywhere}",
       "@media (hover: hover){.qols-release-link:hover{text-decoration:underline}}",
-      ".qols-release-notes{max-height:420px;overflow:auto;min-width:0;padding:12px 14px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:19px;overflow-wrap:anywhere}",
+      ".qols-release-notes{max-height:360px;overflow:auto;min-width:0;padding:12px 14px;border:0.5px solid var(--dsw-alias-border-l1);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:19px;overflow-wrap:anywhere}",
       ".qols-release-h{margin:12px 0 6px;font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary)}",
       ".qols-release-notes>.qols-release-h:first-child{margin-top:0}",
       ".qols-release-p{margin:0 0 8px}",
@@ -803,7 +806,7 @@ window.__ModuleLoader__.load({
       ".qols-release-notes a{color:var(--dsw-alias-link);text-decoration:none;overflow-wrap:anywhere}",
       "@media (hover: hover){.qols-release-notes a:hover{text-decoration:underline}}",
       ".qols-release-no-notes{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary)}",
-      "@media (max-width:560px){.qols-release-actions{width:100%}.qols-release-actions .qols-feature-edit{flex:1 1 auto}.qols-release-trigger{padding:10px 12px}.qols-release-body{padding:0 12px 12px}.qols-release-notes{max-height:320px;padding:10px 12px}}",
+      "@media (max-width:560px){.qols-release-actions{width:100%}.qols-release-actions .qols-feature-edit{flex:1 1 auto}.qols-release-select{height:40px}.qols-release-body{padding:10px 12px}.qols-release-notes{max-height:300px;padding:10px 12px}}",
       ".qols-row-glyph{display:inline-flex;align-items:center;justify-content:center}",
       "button[data-qols-row=\"true\"]{flex:none}",
       "button[data-qols-row=\"true\"][data-qols-open=\"true\"]{background-color:var(--dsw-alias-interactive-bg-hover)}",
@@ -3740,80 +3743,92 @@ window.__ModuleLoader__.load({
       const refreshError = data !== null && typeof data.refreshError === 'string' ? data.refreshError : ''
       const sourceUrl = safeReleaseUrl(data !== null ? data.sourceUrl : null) || RELEASES_SOURCE_URL
       const defaultRelease = releases[0] || null
-      const effectiveTag = expandedTag === null ? (defaultRelease === null ? '' : defaultRelease.tag) : expandedTag
+      const selectedRelease = releases.find((item) => item.tag === expandedTag) || defaultRelease
+      const effectiveTag = selectedRelease === null ? '' : selectedRelease.tag
 
-      const rows = releases.map((release) => {
-        const open = release.tag === effectiveTag
-        const safeTag = String(release.tag).replace(/[^A-Za-z0-9_-]/g, '-')
-        const panelId = 'qols-release-panel-' + safeTag
+      function releaseOptionLabel(release) {
+        const version = typeof release.version === 'string' && release.version !== '' ? release.version : release.tag
+        const name = typeof release.name === 'string' && release.name !== '' && release.name !== release.tag && release.name !== version ? release.name : ''
         const date = releaseDate(release.publishedAt)
-        const name = typeof release.name === 'string' && release.name !== '' && release.name !== release.tag ? release.name : ''
-        const notes = release.notes !== null && typeof release.notes === 'object' ? release.notes : {}
+        let label = version
+        if (name !== '') label += ' — ' + name
+        if (date !== '') label += ' · ' + date
+        return label
+      }
+
+      const picker = selectedRelease === null ? null : h('div', { className: 'qols-release-picker' },
+        h('label', { className: 'qols-release-picker-label', htmlFor: 'qols-release-select' }, t('releaseNotesSelect')),
+        h('div', { className: 'qols-release-select-wrap' },
+          h('select', {
+            id: 'qols-release-select',
+            className: 'qols-release-select',
+            value: effectiveTag,
+            'aria-controls': 'qols-release-panel',
+            onChange: (event) => setExpandedTag(event.target.value),
+          }, releases.map((release) => h('option', { key: release.tag, value: release.tag }, releaseOptionLabel(release)))),
+          h('span', { className: 'qols-release-select-chevron', 'aria-hidden': 'true' },
+            h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round', strokeLinejoin: 'round' },
+              h('path', { d: 'M4 6l4 4 4-4' }))),
+        ),
+      )
+
+      let detail = null
+      if (selectedRelease !== null) {
+        const safeTag = String(selectedRelease.tag).replace(/[^A-Za-z0-9_-]/g, '-')
+        const date = releaseDate(selectedRelease.publishedAt)
+        const version = typeof selectedRelease.version === 'string' && selectedRelease.version !== '' ? selectedRelease.version : selectedRelease.tag
+        const name = typeof selectedRelease.name === 'string' && selectedRelease.name !== '' && selectedRelease.name !== selectedRelease.tag ? selectedRelease.name : ''
+        const notes = selectedRelease.notes !== null && typeof selectedRelease.notes === 'object' ? selectedRelease.notes : {}
         const bothLanguages = typeof notes.en === 'string' && notes.en !== '' && typeof notes.zh === 'string' && notes.zh !== ''
         const noteLanguage = lang === 'zh' && typeof notes.zh === 'string' && notes.zh !== '' ? 'zh' : 'en'
         const noteText = releaseNotesText(notes, noteLanguage)
-        const releaseUrl = safeReleaseUrl(release.htmlUrl) || RELEASES_SOURCE_URL
-        return h('div', {
-          key: release.tag,
-          className: 'qols-release-item',
-          'data-open': open ? 'true' : 'false',
-        },
-          h('button', {
-            type: 'button',
-            className: 'qols-release-trigger',
-            'aria-expanded': open ? 'true' : 'false',
-            'aria-controls': panelId,
-            onClick: () => setExpandedTag(open ? '' : release.tag),
-          },
+        const releaseUrl = safeReleaseUrl(selectedRelease.htmlUrl) || RELEASES_SOURCE_URL
+        detail = h('div', { id: 'qols-release-panel', className: 'qols-release-body' },
+          h('div', { className: 'qols-release-selected-head' },
             h('span', { className: 'qols-release-main' },
               h('span', { className: 'qols-release-title-line' },
-                h('span', { className: 'qols-release-tag' }, typeof release.version === 'string' && release.version !== '' ? release.version : release.tag),
-                release.current === true ? h('span', { className: 'qols-studio-badge', 'data-tone': 'success' }, t('releaseNotesCurrent')) : null,
-                release.newer === true ? h('span', { className: 'qols-studio-badge', 'data-source': 'project' }, t('releaseNotesNewer')) : null,
-                release.prerelease === true ? h('span', { className: 'qols-studio-badge', 'data-tone': 'warn' }, t('releaseNotesPrerelease')) : null,
+                h('span', { className: 'qols-release-tag' }, version),
+                selectedRelease.current === true ? h('span', { className: 'qols-studio-badge', 'data-tone': 'success' }, t('releaseNotesCurrent')) : null,
+                selectedRelease.newer === true ? h('span', { className: 'qols-studio-badge', 'data-source': 'project' }, t('releaseNotesNewer')) : null,
+                selectedRelease.prerelease === true ? h('span', { className: 'qols-studio-badge', 'data-tone': 'warn' }, t('releaseNotesPrerelease')) : null,
               ),
-              h('span', { className: 'qols-release-sub' },
-                name !== '' ? h('span', { className: 'qols-release-name' }, name) : null,
-                date !== '' ? h('span', { className: 'qols-release-date' }, date) : null,
-              ),
+              name !== '' || date !== ''
+                ? h('span', { className: 'qols-release-sub' },
+                  name !== '' ? h('span', { className: 'qols-release-name' }, name) : null,
+                  date !== '' ? h('span', { className: 'qols-release-date' }, date) : null,
+                )
+                : null,
             ),
-            h('span', { className: 'qols-release-chevron', 'aria-hidden': 'true' },
-              h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round', strokeLinejoin: 'round' },
-                h('path', { d: 'M4 6l4 4 4-4' }))),
           ),
-          open
-            ? h('div', { id: panelId, className: 'qols-release-body' },
-              h('div', { className: 'qols-release-body-head' },
-                bothLanguages
-                  ? h('div', { className: 'qols-release-lang', role: 'group', 'aria-label': t('releaseNotesLanguage') },
-                    h('button', {
-                      type: 'button',
-                      className: 'qols-release-lang-button',
-                      'aria-pressed': noteLanguage === 'en' ? 'true' : 'false',
-                      onClick: () => setLang('en'),
-                    }, 'EN'),
-                    h('button', {
-                      type: 'button',
-                      className: 'qols-release-lang-button',
-                      'aria-pressed': noteLanguage === 'zh' ? 'true' : 'false',
-                      onClick: () => setLang('zh'),
-                    }, '中文'),
-                  )
-                  : null,
-                h('a', {
-                  className: 'qols-release-link',
-                  href: releaseUrl,
-                  target: '_blank',
-                  rel: 'noopener noreferrer',
-                }, t('releaseNotesOpenGithub')),
-              ),
-              noteText !== ''
-                ? h('div', { className: 'qols-release-notes' }, releaseMarkdown(noteText, 'qols-release-' + safeTag))
-                : h('p', { className: 'qols-release-no-notes' }, t('releaseNotesEmptyBody')),
-            )
-            : null,
+          h('div', { className: 'qols-release-body-head' },
+            bothLanguages
+              ? h('div', { className: 'qols-release-lang', role: 'group', 'aria-label': t('releaseNotesLanguage') },
+                h('button', {
+                  type: 'button',
+                  className: 'qols-release-lang-button',
+                  'aria-pressed': noteLanguage === 'en' ? 'true' : 'false',
+                  onClick: () => setLang('en'),
+                }, 'EN'),
+                h('button', {
+                  type: 'button',
+                  className: 'qols-release-lang-button',
+                  'aria-pressed': noteLanguage === 'zh' ? 'true' : 'false',
+                  onClick: () => setLang('zh'),
+                }, '中文'),
+              )
+              : null,
+            h('a', {
+              className: 'qols-release-link',
+              href: releaseUrl,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            }, t('releaseNotesOpenGithub')),
+          ),
+          noteText !== ''
+            ? h('div', { className: 'qols-release-notes' }, releaseMarkdown(noteText, 'qols-release-' + safeTag))
+            : h('p', { className: 'qols-release-no-notes' }, t('releaseNotesEmptyBody')),
         )
-      })
+      }
 
       return h('section', { className: 'qols-card qols-release-notes-card', 'aria-labelledby': 'qols-release-notes-title' },
         h('div', { className: 'qols-release-head' },
@@ -3863,7 +3878,7 @@ window.__ModuleLoader__.load({
             : null)
           : releases.length === 0
             ? h(StudioEmpty, { icon: 'releases', text: t('releaseNotesEmpty') })
-            : h('div', { className: 'qols-release-list' }, rows),
+            : h('div', { className: 'qols-release-view' }, picker, detail),
       )
     }
 

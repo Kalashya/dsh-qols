@@ -30,7 +30,7 @@ dsh plugin --profile desktop add dsh-qols
 dsh plugin --profile desktop add github:Kalashya/dsh-qols
 
 # from a release tarball
-dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.1.2/dsh-qols-1.1.2.tgz
+dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.1.3/dsh-qols-1.1.3.tgz
 ```
 
 A registry install shows **Version information** (with **Check again** and **Update**) on the
@@ -88,9 +88,10 @@ card is enabled.
 **Settings → QoLs → DSH release notes** lists the official releases of
 [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness/releases) from the
 GitHub API, newest first. The card shows the installed DSH version, the latest published release and
-when the list was last refreshed; each release expands into its notes (English and Chinese when both
-are published) with links back to GitHub. The newest release is open by default, and the row for the
-installed version is marked **Current**.
+when the list was last refreshed. A **Release** dropdown selects one release (newest by default), and
+its notes (English and Chinese when both are published) appear in a single bounded pane with links
+back to GitHub, so the card stays compact however many releases exist. The selected release is marked
+**Current** / **Newer** / **Pre-release** as applicable.
 
 The list is cached at `storages/qols/releases/cache.json` for six hours and refreshed on the next
 open of the card. **Check again** forces a refresh; if GitHub is unreachable or rate-limited, the
@@ -254,7 +255,8 @@ QoLs — небольшие удобства для DeepSeek Harness: маршр
 - **Стоимость** — карточка в футере сайдбара: расход за сегодня, баланс, пиковые/off-peak часы и
   строка стоимости каждого хода. Текст задач не сохраняется.
 - **DSH Release notes** — карточка в **Настройки → QoLs**: релизы DeepSeek Harness из официального
-  GitHub, отметка установленной версии, кэш на 6 часов и кнопка **Проверить снова**.
+  GitHub, выпадающий список **Релиз** для выбора заметок одного релиза, отметка установленной
+  версии, кэш на 6 часов и кнопка **Проверить снова**.
 - **Prompt Studio** — оверлей из списка панелей или из **Настройки → QoLs**: навыки, команды,
   правила, пресеты и глобальный `AGENTS.md`.
 - **Диагностика** — внизу **Настройки → QoLs**: статус каждой фичи и текст ошибки.
