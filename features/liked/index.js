@@ -1,286 +1,289 @@
 /**
- * Core updater for the Liked plugins tab.
- *
- * DSH Market cannot update itself through `/dsh-market/update`: that route
- * removes the market from the running composition before reinstalling it, so
- * the reinstall step never runs (#900). The supported workaround is to update
- * the profile with pnpm directly, then restart DSH to load the new code.
- *
- * This route does exactly that, with the pnpm bundled into the DSH runtime.
- * It deliberately accepts only a dshmarket version and never shells out with a
- * caller-controlled package name. The child runs through `ctx.subprocess`, the
- * host-managed service, so the harness owns the process tree and can terminate
- * it with the app; a bare `node:child_process.spawn` would escape that tree.
+ * Liked plugins host: install, update, toggle and remove the curated plugin set
+ * through the running profile's own pluginManager service — the same host
+ * operations the Plugins page and plugin_manager tool use. Nothing here calls
+ * DSH Market routes or spawns pnpm directly, so every liked plugin works without
+ * dshmarket being installed.
  */
 
-import { existsSync, readdirSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { json, messageOf, readJsonBody } from '../util.js'
 
-import { dshHome, json, messageOf, readJsonBody } from '../util.js'
+export const LIKED_BUNDLES = [
+  'billion-context',
+  'dsh-better-sidebar',
+  'dsh-windows-mcp',
+  'dsh-manage-session',
+  'dsh-ops',
+  'dshmarket',
+]
 
-export const UPDATE_CORE = '/api/dsh-qols/liked/update-core'
+export const LIKED_ROUTES = {
+  status: '/api/dsh-qols/liked/status',
+  updates: '/api/dsh-qols/liked/updates',
+  install: '/api/dsh-qols/liked/install',
+  update: '/api/dsh-qols/liked/update',
+  toggle: '/api/dsh-qols/liked/toggle',
+  remove: '/api/dsh-qols/liked/remove',
+}
 
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/
-const OUTPUT_LIMIT = 8000
-const TIMEOUT_MS = 5 * 60 * 1000
+const NAME_SET = new Set(LIKED_BUNDLES)
 
-/**
- * Variables the child legitimately needs. Everything else is dropped: the
- * profile update must not inherit harness state or credentials.
- */
-const ENV_KEEP = new Set([
-  'PATH',
-  'PATHEXT',
-  'HOME',
-  'USERPROFILE',
-  'APPDATA',
-  'LOCALAPPDATA',
-  'PROGRAMDATA',
-  'PROGRAMFILES',
-  'PROGRAMFILES(X86)',
-  'WINDIR',
-  'SystemRoot',
-  'ComSpec',
-  'TEMP',
-  'TMP',
-  'TMPDIR',
-  'LANG',
-  'LC_ALL',
-  'LC_CTYPE',
-  'XDG_CONFIG_HOME',
-  'XDG_CACHE_HOME',
-  'XDG_DATA_HOME',
-  'PNPM_HOME',
-  'NODE_EXTRA_CA_CERTS',
-  'SSL_CERT_FILE',
-  'SSL_CERT_DIR',
-  'HTTP_PROXY',
-  'HTTPS_PROXY',
-  'NO_PROXY',
-  'http_proxy',
-  'https_proxy',
-  'no_proxy',
-])
+let managerLookup = () => undefined
+let mutationsDisabled = false
 
-const ENV_SECRET = /KEY|PASSWORD|SECRET|TOKEN/iu
-const ENV_ALLOWED_PREFIX = /^(?:npm_config_|NPM_CONFIG_)/u
+function managerAvailable() {
+  const manager = managerLookup()
+  return manager !== null && typeof manager === 'object' && typeof manager.listBundles === 'function'
+}
 
-let inFlight = null
-let routeReady = false
-let updatesDisabled = false
-
-/** Diagnostics reads this: the route is only useful with a managed subprocess. */
+/** Diagnostics reads this: the feature works only with the host pluginManager service. */
 export function updateState() {
-  if (updatesDisabled) {
-    return { ok: false, detail: 'updates are disabled in the plugin configuration' }
+  if (mutationsDisabled) {
+    return { ok: false, detail: 'plugin changes are disabled in the plugin configuration' }
   }
-  return routeReady
-    ? { ok: true, detail: 'update route registered' }
-    : { ok: false, detail: 'the host exposes no subprocess service, so updates are disabled' }
+  return managerAvailable()
+    ? { ok: true, detail: 'plugin manager routes registered' }
+    : { ok: false, detail: 'the host exposes no pluginManager service, so liked plugins cannot be managed' }
 }
 
 export const feature = {
   id: 'liked',
   register(ctx, runtime = {}) {
-    registerRoutes(ctx, { updatesEnabled: runtime.updatesEnabled !== false })
+    registerRoutes(ctx, { mutationsEnabled: runtime.updatesEnabled !== false })
   },
 }
 
 export function registerRoutes(ctx, overrides = {}) {
-  const subprocess =
-    overrides.subprocess ?? (typeof ctx.get === 'function' ? ctx.get('subprocess') : undefined)
-  const runtime = resolveRuntime()
-  const nodePath = overrides.nodePath ?? runtime.nodePath
-  const pnpmPath = overrides.pnpmPath ?? runtime.pnpmPath
-  const profileDir = overrides.profileDir ?? resolveProfileDir()
-  const timeoutMs = overrides.timeoutMs ?? TIMEOUT_MS
-  const updatesEnabled = overrides.updatesEnabled !== false
+  const getManager = () => {
+    if (overrides.pluginManager !== undefined) return overrides.pluginManager
+    return typeof ctx.get === 'function' ? ctx.get('pluginManager') : undefined
+  }
+  const mutationsEnabled = overrides.updatesEnabled !== undefined
+    ? overrides.updatesEnabled !== false
+    : overrides.mutationsEnabled !== false
+  managerLookup = getManager
+  mutationsDisabled = !mutationsEnabled
 
-  const handler = async (req, res) => {
-    if (req.method !== 'POST') {
-      res.writeHead(405, { allow: 'POST' })
-      res.end()
-      return
-    }
-    if (!updatesEnabled) {
-      json(res, 403, { ok: false, error: 'core updates are disabled in the plugin configuration' })
-      return
-    }
-    try {
-      const body = await readJsonBody(req)
-      const version = String(body.version ?? '').trim()
-      if (!VERSION.test(version) || version.length > 40) {
-        json(res, 400, { ok: false, error: 'a valid dshmarket version is required' })
-        return
-      }
-      if (inFlight !== null) {
-        json(res, 409, { ok: false, error: 'an update is already running' })
-        return
-      }
-      if (typeof subprocess?.spawn !== 'function') {
-        json(res, 503, {
-          ok: false,
-          error: 'the host does not expose the subprocess service, so the update cannot run safely',
-        })
-        return
-      }
-      if (profileDir === null || !existsSync(join(profileDir, 'package.json'))) {
-        json(res, 500, { ok: false, error: 'the DSH profile directory could not be resolved' })
-        return
-      }
-      if (!existsSync(pnpmPath)) {
-        json(res, 500, { ok: false, error: `the bundled pnpm was not found at ${pnpmPath}` })
-        return
-      }
-
-      inFlight = runPnpm({ subprocess, nodePath, pnpmPath, profileDir, version, timeoutMs })
-      const result = await inFlight
-      if (result.code === 0) {
-        json(res, 200, { ok: true, name: 'dshmarket', version, restart: true, output: result.output })
-      } else {
-        json(res, 500, {
-          ok: false,
-          error: 'pnpm could not update dshmarket',
-          code: result.code,
-          output: result.output,
-        })
-      }
-    } catch (error) {
-      json(res, 500, { ok: false, error: messageOf(error) })
-    } finally {
-      inFlight = null
-    }
+  const routes = {
+    [LIKED_ROUTES.status]: { method: 'GET', handler: statusRoute },
+    [LIKED_ROUTES.updates]: { method: 'GET', handler: updatesRoute },
+    [LIKED_ROUTES.install]: { method: 'POST', handler: installRoute },
+    [LIKED_ROUTES.update]: { method: 'POST', handler: updateRoute },
+    [LIKED_ROUTES.toggle]: { method: 'POST', handler: toggleRoute },
+    [LIKED_ROUTES.remove]: { method: 'POST', handler: removeRoute },
   }
 
-  try {
-    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: UPDATE_CORE, handler }), `qols: liked ${UPDATE_CORE}`)
-    routeReady = typeof subprocess?.spawn === 'function'
-    updatesDisabled = !updatesEnabled
-  } catch (error) {
-    routeReady = false
-    console.log(`[qols] could not register ${UPDATE_CORE}: ${messageOf(error)}`)
-    throw error
-  }
-}
-
-function resolveProfileDir() {
-  const fromEnv = process.env.DSH_PROFILE_DIR
-  if (typeof fromEnv === 'string' && fromEnv.trim() !== '') return fromEnv
-  const profile = process.env.DSH_PROFILE
-  if (typeof profile === 'string' && profile.trim() !== '') return join(dshHome(), 'profiles', profile)
-  return null
-}
-
-/**
- * The host may run as Electron with ELECTRON_RUN_AS_NODE, so
- * `process.execPath` is not necessarily node.exe. Prefer the runtime's own
- * node and pnpm binaries, which sit next to each other under dsh-runtimes.
- */
-function resolveRuntime() {
-  const exeDir = dirname(process.execPath)
-  if (basename(process.execPath).toLowerCase() === 'node.exe') {
-    const candidate = join(exeDir, '..', '..', 'pnpm', 'bin', 'pnpm.cjs')
-    if (existsSync(candidate)) return { nodePath: process.execPath, pnpmPath: candidate }
-  }
-
-  const runtimes = join(dshHome(), 'dsh-runtimes')
-  try {
-    for (const entry of readdirSync(runtimes, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue
-      const dependencies = join(runtimes, entry.name, 'dependencies')
-      const nodePath = join(dependencies, 'node', 'bin', 'node.exe')
-      const pnpmPath = join(dependencies, 'pnpm', 'bin', 'pnpm.cjs')
-      if (existsSync(nodePath) && existsSync(pnpmPath)) return { nodePath, pnpmPath }
-    }
-  } catch {
-    // Fall through to the electron executable; ELECTRON_RUN_AS_NODE makes it
-    // behave like node even when the derived pnpm path is wrong.
-  }
-  return { nodePath: process.execPath, pnpmPath: join(exeDir, '..', '..', 'pnpm', 'bin', 'pnpm.cjs') }
-}
-
-/**
- * The environment handed to pnpm: an allow-list, minus anything that looks like
- * a credential. `DSH_*` is dropped wholesale so harness state cannot leak into
- * a package install.
- */
-export function childEnvironment(source = process.env) {
-  const env = {}
-  for (const [key, value] of Object.entries(source)) {
-    if (value === undefined) continue
-    const upper = key.toUpperCase()
-    if (upper.startsWith('DSH_')) continue
-    if (ENV_SECRET.test(key)) continue
-    if (!ENV_KEEP.has(upper) && !ENV_ALLOWED_PREFIX.test(key)) continue
-    env[key] = value
-  }
-  env.npm_config_minimum_release_age = '0'
-  return env
-}
-
-function runPnpm({ subprocess, nodePath, pnpmPath, profileDir, version, timeoutMs }) {
-  return new Promise((resolve) => {
-    let settled = false
-    let timedOut = false
-    let handle
-    const collectedText = () => {
-      const parts = []
-      for (const reader of [handle?.collected?.stdout, handle?.collected?.stderr]) {
-        if (reader === undefined) continue
-        try {
-          const text = reader.readFrom(0)?.text
-          if (typeof text === 'string' && text !== '') parts.push(text)
-        } catch {
-          // A reader that cannot be read is not worth failing the update over.
-        }
+  for (const [path, route] of Object.entries(routes)) {
+    const handler = async (req, res) => {
+      if (req.method !== route.method) {
+        res.writeHead(405, { allow: route.method })
+        res.end()
+        return
       }
-      return parts.join('\n').slice(-OUTPUT_LIMIT).trim()
-    }
-    const finish = (code) => {
-      if (settled) return
-      settled = true
-      if (timer !== null) clearTimeout(timer)
-      const output = collectedText()
-      resolve({
-        code,
-        output: timedOut ? `${output}\npnpm timed out after 5 minutes`.trim() : output,
-      })
-    }
-
-    try {
-      handle = subprocess.spawn({
-        argv: [nodePath, pnpmPath, 'add', `dshmarket@${version}`, '--config.minimum-release-age=0'],
-        cwd: profileDir,
-        env: childEnvironment(),
-        stdio: {
-          stdin: 'ignore',
-          stdout: { maxBytes: OUTPUT_LIMIT },
-          stderr: { maxBytes: OUTPUT_LIMIT },
-        },
-        graceMs: 10_000,
-      })
-    } catch (error) {
-      resolve({ code: null, output: messageOf(error) })
-      return
-    }
-
-    const timer = setTimeout(() => {
-      timedOut = true
       try {
-        handle.terminate()
-      } catch {
-        // The process may already be gone.
+        await route.handler(req, res, getManager, mutationsEnabled)
+      } catch (error) {
+        json(res, 502, { ok: false, error: errorText(error) })
       }
-    }, timeoutMs)
+    }
+    try {
+      ctx.effect(() => ctx.webServer.register({ kind: 'exact', path, handler }), `qols: liked ${path}`)
+    } catch (error) {
+      console.log(`[qols] could not register ${path}: ${messageOf(error)}`)
+      throw error
+    }
+  }
+}
 
-    handle.done.then(
-      (outcome) => finish(outcome?.exitCode ?? null),
-      (error) => {
-        if (settled) return
-        settled = true
-        if (timer !== null) clearTimeout(timer)
-        resolve({ code: null, output: `${collectedText()}\n${messageOf(error)}`.trim() })
-      },
-    )
+function errorText(error) {
+  if (error === null || typeof error !== 'object') return String(error ?? 'unknown error')
+  const code = typeof error.code === 'string' ? error.code : ''
+  const detail = typeof error.diagnostic === 'string' ? error.diagnostic : ''
+  const reason = typeof error.reason === 'string' ? error.reason : ''
+  const message = typeof error.message === 'string' ? error.message : ''
+  return [code, detail || reason || message].filter(Boolean).join(': ') || 'plugin manager operation failed'
+}
+
+function requireManager(res, getManager) {
+  const manager = getManager()
+  if (manager === null || typeof manager !== 'object' || typeof manager.listBundles !== 'function') {
+    json(res, 503, { ok: false, error: 'the host exposes no pluginManager service, so liked plugins cannot be managed' })
+    return null
+  }
+  return manager
+}
+
+function requireMutations(res, mutationsEnabled) {
+  if (mutationsEnabled) return true
+  json(res, 403, { ok: false, error: 'liked plugin changes are disabled in the plugin configuration' })
+  return false
+}
+
+async function readBody(req, res) {
+  try {
+    return await readJsonBody(req)
+  } catch (error) {
+    json(res, 400, { ok: false, error: messageOf(error) })
+    return null
+  }
+}
+
+function validName(value) {
+  return typeof value === 'string' && NAME_SET.has(value)
+}
+
+function changeOutcome(result) {
+  if (result === null || typeof result !== 'object') {
+    return { status: 502, payload: { ok: false, error: 'plugin manager returned no result' } }
+  }
+  const application = typeof result.application === 'string' ? result.application : 'failed'
+  if (application === 'failed' || application === 'cancelled') {
+    const payload = {
+      ok: false,
+      changed: result.changed === true,
+      application,
+      error: errorText(result.error),
+    }
+    if (Array.isArray(result.pendingBuilds) && result.pendingBuilds.length > 0) payload.pendingBuilds = result.pendingBuilds
+    return { status: application === 'cancelled' ? 409 : 500, payload }
+  }
+  const payload = {
+    ok: true,
+    changed: result.changed === true,
+    application,
+    restart: application === 'restart-required' || application === 'overridden',
+  }
+  if (Array.isArray(result.pendingBuilds) && result.pendingBuilds.length > 0) payload.pendingBuilds = result.pendingBuilds
+  return { status: 200, payload }
+}
+
+function replyChange(res, result, extra = {}) {
+  const { status, payload } = changeOutcome(result)
+  json(res, status, { ...payload, ...extra })
+}
+
+async function statusRoute(req, res, getManager) {
+  const manager = requireManager(res, getManager)
+  if (manager === null) return
+  const bundles = await manager.listBundles({ names: LIKED_BUNDLES })
+  const installed = {}
+  const activation = {}
+  for (const bundle of Array.isArray(bundles) ? bundles : []) {
+    if (bundle === null || typeof bundle !== 'object' || !validName(bundle.name)) continue
+    if (bundle.installed !== true) continue
+    installed[bundle.name] = typeof bundle.version === 'string' ? bundle.version : ''
+    activation[bundle.name] = { state: bundle.enabled === false ? 'disabled' : 'live' }
+  }
+  json(res, 200, { ok: true, installed, activation })
+}
+
+async function updatesRoute(req, res, getManager) {
+  const manager = requireManager(res, getManager)
+  if (manager === null) return
+  const bundles = await manager.listBundles({ names: LIKED_BUNDLES })
+  const updates = {}
+  const errors = {}
+  await Promise.all((Array.isArray(bundles) ? bundles : []).map(async (bundle) => {
+    if (bundle === null || typeof bundle !== 'object' || !validName(bundle.name)) return
+    if (bundle.installed !== true || bundle.update !== 'registry') return
+    if (typeof manager.listVersions !== 'function') return
+    try {
+      const list = await manager.listVersions(bundle.name)
+      if (list === null || typeof list !== 'object') return
+      if (list.status !== 'listed') {
+        if (list.problem !== 'not-updatable') errors[bundle.name] = [list.problem, errorText(list)].filter(Boolean).join(': ')
+        return
+      }
+      const candidate = (Array.isArray(list.versions) ? list.versions : [])
+        .find((version) => version !== null && typeof version === 'object'
+          && typeof version.version === 'string'
+          && version.bundle !== false
+          && version.incompatible === undefined
+          && version.prerelease !== true)
+      if (candidate === undefined) return
+      updates[bundle.name] = {
+        current: typeof list.installed === 'string' ? list.installed : (typeof bundle.version === 'string' ? bundle.version : ''),
+        latest: candidate.version,
+        updateAvailable: true,
+      }
+    } catch (error) {
+      errors[bundle.name] = errorText(error)
+    }
+  }))
+  if (Object.keys(updates).length === 0 && Object.keys(errors).length > 0) {
+    json(res, 502, { ok: false, error: Object.values(errors)[0] })
+    return
+  }
+  json(res, 200, { ok: true, updates, errors })
+}
+
+async function installRoute(req, res, getManager, mutationsEnabled) {
+  if (!requireMutations(res, mutationsEnabled)) return
+  const body = await readBody(req, res)
+  if (body === null) return
+  if (!validName(body.name)) {
+    json(res, 400, { ok: false, error: 'unknown liked plugin: ' + String(body.name ?? '') })
+    return
+  }
+  const manager = requireManager(res, getManager)
+  if (manager === null) return
+  const result = await manager.installBundle(body.name, { enabled: true, saveExact: true })
+  replyChange(res, result)
+}
+
+async function updateRoute(req, res, getManager, mutationsEnabled) {
+  if (!requireMutations(res, mutationsEnabled)) return
+  const body = await readBody(req, res)
+  if (body === null) return
+  if (!validName(body.name)) {
+    json(res, 400, { ok: false, error: 'unknown liked plugin: ' + String(body.name ?? '') })
+    return
+  }
+  const version = typeof body.version === 'string' ? body.version.trim() : ''
+  if (version.length > 64 || !VERSION.test(version)) {
+    json(res, 400, { ok: false, error: 'a valid plugin version is required' })
+    return
+  }
+  const manager = requireManager(res, getManager)
+  if (manager === null) return
+  const result = await manager.updateBundle(body.name, version)
+  const outcome = result !== null && typeof result === 'object' ? result.result : undefined
+  replyChange(res, outcome, {
+    ...(result !== null && typeof result === 'object' && typeof result.from === 'string' ? { from: result.from } : {}),
+    ...(result !== null && typeof result === 'object' && typeof result.to === 'string' ? { to: result.to } : {}),
+    ...(result !== null && typeof result === 'object' && typeof result.step === 'string' ? { step: result.step } : {}),
   })
+}
+
+async function toggleRoute(req, res, getManager, mutationsEnabled) {
+  if (!requireMutations(res, mutationsEnabled)) return
+  const body = await readBody(req, res)
+  if (body === null) return
+  if (!validName(body.name)) {
+    json(res, 400, { ok: false, error: 'unknown liked plugin: ' + String(body.name ?? '') })
+    return
+  }
+  if (typeof body.enabled !== 'boolean') {
+    json(res, 400, { ok: false, error: 'enabled must be a boolean' })
+    return
+  }
+  const manager = requireManager(res, getManager)
+  if (manager === null) return
+  const result = await manager.setBundleEnabled(body.name, body.enabled)
+  replyChange(res, result)
+}
+
+async function removeRoute(req, res, getManager, mutationsEnabled) {
+  if (!requireMutations(res, mutationsEnabled)) return
+  const body = await readBody(req, res)
+  if (body === null) return
+  if (!validName(body.name)) {
+    json(res, 400, { ok: false, error: 'unknown liked plugin: ' + String(body.name ?? '') })
+    return
+  }
+  const manager = requireManager(res, getManager)
+  if (manager === null) return
+  const result = await manager.removeBundle(body.name)
+  replyChange(res, result)
 }

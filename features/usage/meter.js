@@ -7,8 +7,8 @@
  * prices calls with the built-in CNY table.
  *
  * Nested calls are billed once: a fingerprint of `(session, model, five token
- * buckets)` is admitted only once per ten seconds. Adapting routes such as
- * Auto or a vision wrapper can let the same call reach the waterfall twice.
+ * buckets)` is admitted only once per ten seconds. A wrapper that retries or
+ * adapts calls can let the same call reach the waterfall twice.
  *
  * Turn attribution has two sources. The authoritative one is the session log:
  * `session/event` carries `turn/start` and `turn/end` with the real turn number,
@@ -19,7 +19,7 @@
  * The fallback is a prompt heuristic: a call starts a new turn when the last
  * message in `options.messages` is a user message whose text differs from the
  * previous call, keeping a change within the three-second guard in the same turn
- * (the judge call Auto makes before the main call arrives that way). Those rows
+ * (a pre-flight wrapper call and the main call arrive that way). Those rows
  * are tagged `turnSource: 'heuristic'` and are never used for per-turn totals,
  * because their numbering is per-process and cannot be joined to a message.
  */

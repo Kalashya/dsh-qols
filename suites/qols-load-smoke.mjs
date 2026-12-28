@@ -49,6 +49,9 @@ qols.apply(ctx)
 
 console.log('routes:', routes.map((route) => route.path).sort().join(', '))
 console.log('adapters:', adapters.map((entry) => entry.providers.join('+')).join(', '))
-if (!routes.some((route) => route.path.startsWith('/api/dsh-qols/auto/'))) throw new Error('auto routes missing')
-if (!adapters.some((entry) => entry.providers.includes('qols-auto'))) throw new Error('auto adapter missing')
+if (routes.some((route) => route.path.startsWith('/api/dsh-qols/auto/'))) throw new Error('auto routes must be gone')
+if (adapters.length !== 0) throw new Error('no LLM adapter may be registered after Auto removal')
+for (const expected of ['/api/dsh-qols/catalog', '/api/dsh-qols/diagnostics', '/api/dsh-qols/usage/status', '/api/dsh-qols/studio/skills', '/api/dsh-qols/releases/notes', '/api/dsh-qols/liked/status', '/api/dsh-qols/liked/update']) {
+  if (!routes.some((route) => route.path === expected)) throw new Error('route missing after Auto removal: ' + expected)
+}
 console.log('QOLS LOAD SMOKE PASSED')

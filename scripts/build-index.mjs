@@ -85,7 +85,6 @@ const index = {
   metadata: {
     categories: {
       interface: { title: { en: 'Interface', ru: 'Интерфейс' } },
-      models: { title: { en: 'Models', ru: 'Модели' } },
     },
   },
   plugins: [
@@ -94,14 +93,14 @@ const index = {
       title: { en: 'QoLs', ru: 'QoLs' },
       description: {
         en: pkg.description,
-        ru: 'Auto-модель, которая выбирает модель и уровень рассуждений под задачу, стоимость сессии и Prompt Studio для навыков, команд, правил, пресетов агентов и глобального AGENTS.md.',
+        ru: 'Расходы и стоимость сессии в одной карточке, release notes DSH и Prompt Studio для навыков, команд, правил, пресетов агентов и глобального AGENTS.md.',
       },
       icon: '../icon.svg',
       author: pkg.author?.name ?? 'unknown',
       homepage: pkg.homepage,
       repository: { url: repositoryUrl },
       metadata: {
-        category: 'models',
+        category: 'interface',
         keywords: pkg.keywords ?? [],
       },
       versions: [

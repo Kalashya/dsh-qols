@@ -1,10 +1,11 @@
 # AGENTS.md — dsh-qols
 
-`dsh-qols` is a DeepSeek Harness (DSH) plugin: one LLM provider (`qols-auto`), eighteen exact HTTP
-routes, a QoLs settings section, an Auto tier badge under the composer, a usage card in the sidebar
-footer, one row in the sidebar panel list (**Prompt Studio**), a skills, commands, rules and
-agent-preset studio that opens as a `shell.overlay`, and a global `AGENTS.md` editor in that studio.
-The QoLs settings page also shows **DSH release notes** from the official GitHub repository.
+`dsh-qols` is a DeepSeek Harness (DSH) plugin: eighteen exact HTTP routes, a QoLs settings section,
+one **Usage** feature (one settings card for today's spend, balance, peak rail, current session cost
+in the sidebar footer and a per-turn cost line under finished answers), one row in the sidebar panel
+list (**Prompt Studio**), a skills, commands, rules and agent-preset studio that opens as a
+`shell.overlay`, and a global `AGENTS.md` editor in that studio. The QoLs settings page also shows
+**DSH release notes** from the official GitHub repository.
 The plugin ships no third-party brand artwork: `icon.svg` is its own mark.
 
 This file is project instructions. The durable memory of the project lives in `.dsh/`; reading and
@@ -62,12 +63,12 @@ A task is done only when all of these are true:
 | Path | Role |
 |---|---|
 | `index.js` | host entry: `name: 'qols'`, `inject: ['webServer']`, registers every feature |
-| `features/index.js` | the single feature registry (order: auto, catalog, diagnostics, usage, studio, liked, releases) |
+| `features/index.js` | the single feature registry (order: catalog, diagnostics, usage, studio, liked, releases) |
 | `features/health.js` | registration outcomes + cheap per-feature checks for the diagnostics report |
 | `features/*-host.js` | small host features (catalog, diagnostics) |
-| `features/auto/` | router, heuristic, judge, journal, settings, tiers, adapter, routes |
 | `features/usage/` | own token meter over `llm/stream`, USD prices, peak schedule, ledger, balance cache, routes |
 | `features/studio/` | studio host: skill/rule roots and text parse/serialize, command registry and live registration into `ctx.commands`, the `qols:rules` prompt section, agent presets read through `agentPresets` + patch snippet builder |
+| `features/liked/` | self-contained Liked plugins host: status/updates/install/update/toggle/remove through the host `pluginManager` service (no DSH Market routes, no pnpm spawn) |
 | `features/release-notes/` | DSH release notes service: GitHub releases fetch, zh/en markdown notes, cache and `GET /api/dsh-qols/releases/notes` |
 | `features/util.js` | shared host helpers (`json`, `readJsonBody`, `query`, `dshHome`, `qolsStorage`) |
 | `client.js` | browser bundle: classic script, React via injected `require`, registers slots |
@@ -91,7 +92,7 @@ Node APIs, and it must be safe to evaluate twice (the loader may re-run it).
 - Browser state is fetched from the host. Do not duplicate data between host and client; serve it
   (`/api/dsh-qols/catalog` exists for exactly this reason).
 - Persistent data lives under `<DSH_HOME>/storages/qols/…` (default `~/.dsh`). Never store prompt
-  text, tokens, or other user content in logs; the Auto journal stores a truncated SHA-256 instead.
+  text, tokens, or other user content in logs.
 - Register features and slots inside `ctx.effect` / `ctx.slots.inject` so they dispose on reload.
 - One capability = one feature module in `features/index.js` + one catalog entry with `en` and `ru`.
 - Do not bump the version, publish, tag, or push unless the user asks.
@@ -105,7 +106,7 @@ Node APIs, and it must be safe to evaluate twice (the loader may re-run it).
 
 ```powershell
 npm test                          # all suites, isolated processes
-node suites/qols-auto-host.mjs    # one suite while iterating
+node suites/qols-usage.mjs       # one suite while iterating
 npm run pack:check                # what would ship
 ```
 

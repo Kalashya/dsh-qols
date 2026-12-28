@@ -7,10 +7,9 @@
  * read by DSH itself — it is our plugin that registers it into the harness
  * command surface.
  *
- * Only three actions exist, each with a fixed shape, so a stored command can
+ * Only two actions exist, each with a fixed shape, so a stored command can
  * never turn into arbitrary code:
  * - `prompt` — hand a message to the receiving agent (`{input}` is replaced);
- * - `tier` — switch the Auto tier for tasks that let Auto decide;
  * - `say` — return a fixed line to the composer.
  */
 
@@ -25,8 +24,7 @@ const NAME = /^[a-z][a-z0-9_-]{0,31}$/
 const MAX_DESCRIPTION = 200
 const MAX_TEXT = 4000
 const MAX_COMMANDS = 50
-const ACTIONS = new Set(['prompt', 'tier', 'say'])
-const TIERS = new Set(['eco', 'standard', 'deep'])
+const ACTIONS = new Set(['prompt', 'say'])
 
 function invalid(message) {
   const error = new Error(message)
@@ -51,7 +49,7 @@ export function normalizeCommand(raw) {
   const action = raw.action
   if (action === null || typeof action !== 'object') throw invalid('action is required')
   const type = text(action.type)
-  if (!ACTIONS.has(type)) throw invalid('action must be one of: prompt, tier, say')
+  if (!ACTIONS.has(type)) throw invalid('action must be one of: prompt, say')
 
   if (type === 'prompt') {
     const body = text(action.text)
@@ -65,9 +63,7 @@ export function normalizeCommand(raw) {
     if (body.length > MAX_TEXT) throw invalid(`text must be at most ${MAX_TEXT} characters`)
     return { name, description, action: { type, text: body } }
   }
-  const tier = text(action.tier)
-  if (!TIERS.has(tier)) throw invalid('tier must be one of: eco, standard, deep')
-  return { name, description, action: { type: 'tier', tier } }
+  throw invalid('action must be one of: prompt, say')
 }
 
 /** Read and validate the whole registry; a broken file reads as empty. */

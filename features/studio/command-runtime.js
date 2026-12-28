@@ -32,11 +32,10 @@ const PLACEHOLDER = /\{(?:input|args|args\[\d+\])\}/
 /**
  * One stored command as a `ctx.commands.register` definition.
  *
- * The handler only ever does one of three bounded things; the tier action
- * delegates the actual switch to `setTier`, which the feature supplies so the
- * runtime never imports the Auto internals.
+ * The handler only ever does one of two bounded things: return a fixed line or
+ * send a templated prompt to the receiving agent.
  */
-function toDefinition(command, { setTier }) {
+function toDefinition(command) {
   return {
     name: command.name,
     description: command.description,
@@ -45,10 +44,6 @@ function toDefinition(command, { setTier }) {
       const input = typeof rawInput === 'string' ? rawInput.trim() : ''
       if (command.action.type === 'say') {
         return { kind: 'success', text: applyTemplate(command.action.text, input) }
-      }
-      if (command.action.type === 'tier') {
-        setTier(command.action.tier)
-        return { kind: 'success', text: `Auto tier: ${command.action.tier}.` }
       }
       const template = command.action.text
       const text = PLACEHOLDER.test(template)
@@ -106,7 +101,7 @@ function ruleDefinition({ getRules }) {
  * `attach(ctx)` must be called once from the feature; `sync()` may be called
  * after every write. `describe()` is the panel's view of what is registered.
  */
-export function createCommandRuntime({ store, log = () => {}, setTier, getRules }) {
+export function createCommandRuntime({ store, log = () => {}, getRules }) {
   /** @type {{ register: (definition: object) => unknown } | undefined} */
   let service
   let disposers = []
@@ -133,7 +128,7 @@ export function createCommandRuntime({ store, log = () => {}, setTier, getRules 
     }
     state = commands.map((command) => {
       try {
-        const dispose = service.register(toDefinition(command, { setTier }))
+        const dispose = service.register(toDefinition(command))
         if (typeof dispose === 'function') disposers.push(dispose)
         return { ...command, registered: true, error: null }
       } catch (error) {

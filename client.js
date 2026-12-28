@@ -1,38 +1,22 @@
 /**
- * QoLs client: the settings section, the two sidebar panel rows, the Prompt
- * Studio overlay, and the Auto-mode badge.
+ * QoLs client: the settings section, the sidebar Prompt Studio row, the
+ * Prompt Studio overlay, the single Usage settings card, the usage footer card
+ * and the per-turn cost line.
  *
- * This file is a classic script evaluated by the plugin loader, so it cannot
- * import catalog.js; the catalog is fetched from the host instead.
+ * This file is a classic script evaluated by the plugin loader; all state is
+ * fetched from the host routes.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-qols',
   factory(require) {
-    const FALLBACK_CATALOG = [
-      {
-        id: 'auto',
-        title: { en: 'Auto model', ru: 'Авто-модель' },
-        description: {
-          en: 'Adds the qols-auto provider: pick Auto in the model menu and the plugin judges each task, then answers with the eco, standard or deep route. The badge under the composer and this dialog show what it picked and why.',
-          ru: 'Добавляет провайдер qols-auto: выбери Auto в меню модели — плагин оценит задачу и ответит по маршруту eco, standard или deep. Бейдж под полем ввода и это окно показывают, что выбрано и почему.',
-        },
-      },
-    ]
-
     const React = require('react')
     const h = React.createElement
 
-    const CATALOG_ROUTE = '/api/dsh-qols/catalog'
-    const AUTO_LAST = '/api/dsh-qols/auto/last'
-    const AUTO_LOG = '/api/dsh-qols/auto/log'
-    const AUTO_CONFIG = '/api/dsh-qols/auto/config'
-    const AUTO_MODELS = '/api/dsh-qols/auto/models'
     const DIAG_ROUTE = '/api/dsh-qols/diagnostics'
     const USAGE_STATUS = '/api/dsh-qols/usage/status'
     const USAGE_TURN = '/api/dsh-qols/usage/turn'
     const USAGE_CONFIG = '/api/dsh-qols/usage/config'
-    const LIKED_CORE_UPDATE = '/api/dsh-qols/liked/update-core'
-
+    
     /**
      * Settings live in one client module, so the card does not have to wait for
      * its next 5 s poll after a switch click. The settings panel publishes the
@@ -59,24 +43,8 @@ window.__ModuleLoader__.load({
       en: {
         nav: 'QoLs bundle',
         pageTitle: 'QoLs',
-        pageHint: 'The Auto model router, usage, and Prompt Studio for skills, commands, rules, agent presets and the global AGENTS.md.',
-        featuresTitle: 'Features',
-        edit: 'Edit',
-        autoModel: 'Auto model',
-        autoEmpty: 'No Auto decision yet. Pick Auto in the model menu and send a task.',
-        autoRefresh: 'Refresh',
-        autoOffline: 'Auto journal is unavailable',
+        pageHint: 'Usage and Prompt Studio for skills, commands, rules, agent presets and the global AGENTS.md.',
         close: 'Close',
-        autoRoutes: 'Routes',
-        autoGray: 'Gray zone',
-        autoClassifier: 'Classifier',
-        autoRecent: 'Recent decisions',
-        autoClassifierModel: 'Judge model',
-        autoJudgeHint: 'Decides the tier inside the gray zone. Every connected model is listed; the cheapest thinking level is picked automatically.',
-        autoSave: 'Save',
-        autoSaved: 'Saved',
-        autoSaveFailed: 'Could not save',
-        autoReadOnly: 'Tier routes and thresholds come from the profile. Only the judge model is stored in storages/qols/auto/settings.json.',
         diagTitle: 'Diagnostics',
         diagHint: 'Registration status of every QoLs feature. The report carries no tokens, prompts or message text.',
         diagCheck: 'Check again',
@@ -88,7 +56,7 @@ window.__ModuleLoader__.load({
         diagFailedState: 'failed',
         diagUnregistered: 'not registered',
         usageTitle: 'Usage',
-        usageHint: 'A small card in the sidebar footer: today cost and tokens, wallet balances, and a full-day peak timeline. Prices are USD per 1M tokens and live in storages/qols/usage/settings.json.',
+        usageHint: 'One usage card: today cost and tokens, wallet balances, a full-day peak timeline in the sidebar footer, plus the current session cost and a per-turn cost line under every finished answer. Prices are USD per 1M tokens and live in storages/qols/usage/settings.json.',
         usageToday: 'Today',
         usageBalance: 'Balance',
         usagePeak: 'Peak',
@@ -131,9 +99,7 @@ window.__ModuleLoader__.load({
         releaseNotesRefreshFailed: 'Could not refresh',
         releaseNotesLanguage: 'Notes language',
         studioTitle: 'Prompt Studio',
-        studioCardHint: 'Skills, rules, commands and agent presets in one place. The editor opens above the page, and every tab can also start from a short chat interview.',
-        studioOpen: 'Open Prompt Studio',
-        studioChat: 'Create via chat',
+            studioChat: 'Create via chat',
         studioChatFailed: 'Chat hand-off is unavailable in this DSH build',
         studioChatPromptSkills: 'I want to create a DSH skill. Please interview me first. My answers:\n1. What should the skill do?\n2. When should the model use it?\n3. Which steps, checks or rules must it follow?\n4. Where should it live — project .dsh/skills or DSH home?\n\nAsk follow-up questions if anything is unclear. Do not write files until I confirm the plan.',
         studioChatPromptRules: 'I want to create a DSH rule. Please interview me first. My answers:\n1. What behaviour should the rule enforce?\n2. When does it apply, and when not?\n3. Is it project-scoped or global?\n4. Should it be strict or a recommendation?\n\nAsk follow-up questions if anything is unclear. Do not write files until I confirm the plan.',
@@ -152,7 +118,7 @@ window.__ModuleLoader__.load({
         studioTabAgentsHint: 'Specialist presets',
         studioTabInstructionHint: 'Global instructions',
         studioTabSkillsDesc: 'Skills are folders with a SKILL.md that DSH can load in later sessions.',
-        studioTabCommandsDesc: 'Slash commands expand into a prompt, switch the Auto tier, or say a fixed message.',
+        studioTabCommandsDesc: 'Slash commands expand into a prompt or say a fixed message.',
         studioTabRulesDesc: 'Rules are always-on guidance injected into the prompt while they are enabled.',
         studioTabAgentsDesc: 'Agent presets bundle a persona with capabilities and extra plugin packages.',
         studioTabInstructionDesc: 'The global AGENTS.md in DSH home, read by new sessions before project instructions.',
@@ -212,9 +178,10 @@ window.__ModuleLoader__.load({
         likedBillionContext: 'Context compression for long sessions — keeps the working context small and stable.',
         likedBetterSidebar: 'A working sidebar with files, editor, Git, terminal and subagents.',
         likedDshMarket: 'The plugin market that installs, updates and toggles the other plugins in this list.',
-        likedCore: 'Core',
+        likedWindowsMcp: 'Windows desktop automation through the MCP bridge: screenshots, UI automation, input, clipboard, processes and registry.',
+        likedManageSession: 'Session console for active and archived chats: archive view, workspace search, restore, recycle-bin delete and health checks.',
+        likedOps: 'Native file and PTC tools for DSH on Windows, Linux and macOS, plus optional PowerShell integration.',
         likedRepo: 'Open repository',
-        likedCoreUpdated: 'DSH Market updated on disk. Restart DSH to load it.',
         studioNoMatches: 'Nothing matches this search',
         studioConfirmDelete: 'Delete this skill? The file is removed from disk.',
         studioConfirmShort: 'Delete?',
@@ -223,12 +190,10 @@ window.__ModuleLoader__.load({
         studioCmdCountOne: 'command',
         studioCmdType: 'What the command does',
         studioCmdPrompt: 'Send a prompt to the agent',
-        studioCmdTier: 'Switch the Auto tier',
         studioCmdSay: 'Return a fixed line',
         studioCmdText: 'Text sent to the agent ({input} is replaced with what you type after the command)',
-        studioCmdTierValue: 'Tier',
         studioCmdEmpty: 'No commands yet. A command runs from the composer as /name and costs no model tokens.',
-        studioCmdHint: 'Registered commands appear in the composer slash list right away. The Auto tier switch lasts until DSH restarts.',
+        studioCmdHint: 'Registered commands appear in the composer slash list right away.',
         studioCmdArgs: 'Placeholders: {input} for the whole tail, {args} for all arguments, {args[0]} for one argument.',
         studioReadOnly: 'read-only',
         studioModelInvocation: 'The model may invoke this skill',
@@ -285,24 +250,8 @@ window.__ModuleLoader__.load({
       ru: {
         nav: 'Сборка QoLs',
         pageTitle: 'QoLs',
-        pageHint: 'Роутер Auto, расходы и Prompt Studio для навыков, команд, правил, пресетов агентов и глобального AGENTS.md.',
-        featuresTitle: 'Возможности',
-        edit: 'Изменить',
-        autoModel: 'Авто-модель',
-        autoEmpty: 'Пока нет решений Auto. Выбери Auto в меню модели и отправь задачу.',
-        autoRefresh: 'Обновить',
-        autoOffline: 'Журнал Auto недоступен',
+        pageHint: 'Расходы и Prompt Studio для навыков, команд, правил, пресетов агентов и глобального AGENTS.md.',
         close: 'Закрыть',
-        autoRoutes: 'Маршруты',
-        autoGray: 'Серая зона',
-        autoClassifier: 'Классификатор',
-        autoRecent: 'Последние решения',
-        autoClassifierModel: 'Модель-судья',
-        autoJudgeHint: 'Определяет тир в серой зоне. В списке все подключённые модели; минимальный уровень размышления выбирается автоматически.',
-        autoSave: 'Сохранить',
-        autoSaved: 'Сохранено',
-        autoSaveFailed: 'Не удалось сохранить',
-        autoReadOnly: 'Маршруты тиров и пороги берутся из профиля. В storages/qols/auto/settings.json хранится только модель-судья.',
         diagTitle: 'Диагностика',
         diagHint: 'Статус регистрации всех фич QoLs. В отчёте нет токенов, промптов и текста сообщений.',
         diagCheck: 'Проверить снова',
@@ -314,7 +263,7 @@ window.__ModuleLoader__.load({
         diagFailedState: 'ошибка',
         diagUnregistered: 'не зарегистрирована',
         usageTitle: 'Расходы',
-        usageHint: 'Небольшая карточка в футере боковой панели: расход за сегодня и токены, балансы кошельков, полоса пика на весь день. Цены — доллары за 1M токенов, лежат в storages/qols/usage/settings.json.',
+        usageHint: 'Единая карточка расходов: стоимость и токены за сегодня, баланс кошельков и полоса пика на весь день в футере боковой панели, а также стоимость текущей сессии и строка стоимости под каждым завершённым ответом. Цены — доллары за 1M токенов, лежат в storages/qols/usage/settings.json.',
         usageToday: 'Сегодня',
         usageBalance: 'Баланс',
         usagePeak: 'Пик',
@@ -357,9 +306,7 @@ window.__ModuleLoader__.load({
         releaseNotesRefreshFailed: 'Не удалось обновить',
         releaseNotesLanguage: 'Язык заметок',
         studioTitle: 'Prompt Studio',
-        studioCardHint: 'Навыки, правила, команды и пресеты агентов в одном месте. Редактор открывается поверх страницы, а каждую вкладку можно начать с короткого интервью в чате.',
-        studioOpen: 'Открыть Prompt Studio',
-        studioChat: 'Создать через чат',
+            studioChat: 'Создать через чат',
         studioChatFailed: 'Передача в чат недоступна в этой сборке DSH',
         studioChatPromptSkills: 'Хочу создать навык DSH. Сначала расспроси меня. Мои ответы:\n1. Что должен делать навык?\n2. Когда модель должна его применять?\n3. Какие шаги, проверки или правила он обязан соблюдать?\n4. Где он должен лежать — в проекте .dsh/skills или в DSH home?\n\nЗадай уточняющие вопросы, если что-то непонятно. Не пиши файлы, пока я не подтвержу план.',
         studioChatPromptRules: 'Хочу создать правило DSH. Сначала расспроси меня. Мои ответы:\n1. Какое поведение должно закреплять правило?\n2. Когда оно применяется, а когда нет?\n3. Оно для проекта или глобальное?\n4. Это строгое требование или рекомендация?\n\nЗадай уточняющие вопросы, если что-то непонятно. Не пиши файлы, пока я не подтвержу план.',
@@ -378,7 +325,7 @@ window.__ModuleLoader__.load({
         studioTabAgentsHint: 'Пресеты специалистов',
         studioTabInstructionHint: 'Глобальные инструкции',
         studioTabSkillsDesc: 'Навык — это папка с SKILL.md, которую DSH сможет подключать в следующих сессиях.',
-        studioTabCommandsDesc: 'Слэш-команды раскрываются в промпт, переключают тир Auto или произносят заданный текст.',
+        studioTabCommandsDesc: 'Слэш-команды раскрываются в промпт или произносят заданный текст.',
         studioTabRulesDesc: 'Правила добавляются в промпт постоянно, пока включены.',
         studioTabAgentsDesc: 'Пресет агента объединяет персону, набор возможностей и дополнительные пакеты плагинов.',
         studioTabInstructionDesc: 'Глобальный AGENTS.md в DSH home: новые сессии читают его раньше инструкций проекта.',
@@ -438,9 +385,10 @@ window.__ModuleLoader__.load({
         likedBillionContext: 'Сжатие контекста для длинных сессий — рабочий контекст остаётся небольшим и стабильным.',
         likedBetterSidebar: 'Рабочий сайдбар с файлами, редактором, Git, терминалом и субагентами.',
         likedDshMarket: 'Магазин плагинов, который устанавливает, обновляет и переключает остальные плагины из этого списка.',
-        likedCore: 'Основной',
+        likedWindowsMcp: 'Автоматизация рабочего стола Windows через MCP-мост: скриншоты, UI-автоматизация, ввод, буфер обмена, процессы и реестр.',
+        likedManageSession: 'Консоль сессий: активные и архивные чаты, поиск по рабочей области, восстановление, удаление в корзину и проверки состояния.',
+        likedOps: 'Нативные файловые и PTC-инструменты для DSH на Windows, Linux и macOS плюс опциональная интеграция с PowerShell.',
         likedRepo: 'Открыть репозиторий',
-        likedCoreUpdated: 'DSH Market обновлён на диске. Перезапустите DSH, чтобы загрузить его.',
         studioNoMatches: 'Ничего не найдено',
         studioConfirmDelete: 'Удалить навык? Файл будет удалён с диска.',
         studioConfirmShort: 'Удалить?',
@@ -449,12 +397,10 @@ window.__ModuleLoader__.load({
         studioCmdCountOne: 'команда',
         studioCmdType: 'Что делает команда',
         studioCmdPrompt: 'Отправить промпт агенту',
-        studioCmdTier: 'Переключить тир Auto',
         studioCmdSay: 'Вернуть фиксированную строку',
         studioCmdText: 'Текст для агента ({input} заменяется тем, что наберёшь после команды)',
-        studioCmdTierValue: 'Тир',
         studioCmdEmpty: 'Команд пока нет. Команда запускается из композера как /имя и не тратит токены модели.',
-        studioCmdHint: 'Зарегистрированные команды сразу появляются в списке слэш-команд композера. Переключение тира Auto действует до перезапуска DSH.',
+        studioCmdHint: 'Зарегистрированные команды сразу появляются в списке слэш-команд композера.',
         studioCmdArgs: 'Подстановки: {input} — весь хвост строки, {args} — все аргументы, {args[0]} — один аргумент.',
         studioReadOnly: 'только чтение',
         studioModelInvocation: 'Модель может вызывать этот навык',
@@ -511,8 +457,8 @@ window.__ModuleLoader__.load({
     }
 
     const CSS = [
-      ".qols-settings,.qols-dialog-overlay,.qols-usage,.qols-turn,.qols-auto-badge{box-sizing:border-box}",
-      ".qols-settings *,.qols-dialog-overlay *,.qols-usage *,.qols-turn *,.qols-auto-badge *{box-sizing:border-box}",
+      ".qols-settings,.qols-dialog-overlay,.qols-usage,.qols-turn{box-sizing:border-box}",
+      ".qols-settings *,.qols-dialog-overlay *,.qols-usage *,.qols-turn *{box-sizing:border-box}",
       ".qols-settings button,.qols-dialog-overlay button{font:inherit}",
       ".qols-settings button:focus-visible,.qols-dialog-overlay button:focus-visible,.qols-settings input:focus-visible,.qols-settings textarea:focus-visible,.qols-settings select:focus-visible,.qols-usage button:focus-visible,.qols-turn summary:focus-visible,.qols-settings a:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}",
       ".qols-settings{display:flex;flex-direction:column;gap:20px;padding:0 2px 8px;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xs-13);font-family:var(--dsw-font-family)}",
@@ -553,22 +499,6 @@ window.__ModuleLoader__.load({
       ".qols-diag-state[data-state=\"unregistered\"]{color:var(--dsw-alias-label-tertiary)}",
       ".qols-diag-detail{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}",
       ".qols-diag-error{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-state-error-primary)}",
-      ".qols-auto-badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:var(--dsw-radius-sm);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);white-space:nowrap}",
-      ".qols-auto-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--dsw-alias-label-tertiary)}",
-      ".qols-auto-dot[data-tier=\"eco\"]{background:var(--dsw-alias-state-success-primary)}",
-      ".qols-auto-dot[data-tier=\"standard\"]{background:var(--dsw-alias-state-business-primary)}",
-      ".qols-auto-dot[data-tier=\"deep\"]{background:var(--dsw-static-violet-400)}",
-      ".qols-auto-head{display:flex;align-items:center;gap:10px}",
-      ".qols-auto-refresh{flex:none;margin-left:auto;height:28px;padding:0 10px;border:0.5px solid transparent;border-radius:var(--dsw-radius-sm);background:transparent;box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);cursor:pointer}",
-      "@media (hover: hover){.qols-auto-refresh:hover{background:var(--dsw-alias-interactive-bg-hover)}}",
-      ".qols-auto-list{display:flex;flex-direction:column}",
-      ".qols-auto-row{display:grid;grid-template-columns:64px 72px minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);min-width:0}",
-      ".qols-auto-row+.qols-auto-row{border-top:0.5px solid var(--dsw-alias-border-l1)}",
-      ".qols-auto-time{color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}",
-      ".qols-auto-tier{font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-primary)}",
-      ".qols-auto-meta{color:var(--dsw-alias-label-secondary);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-      ".qols-auto-empty{padding:2px 0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary)}",
-      ".qols-auto-dock{display:flex;align-items:center;gap:6px;min-height:22px}",
       ".qols-dialog-overlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--dsw-alias-bg-mask-1);pointer-events:auto}",
       ".qols-dialog{display:flex;flex-direction:column;width:min(640px,calc(100vw - 48px));max-height:min(84vh,760px);overflow:hidden;border:0;border-radius:var(--dsw-radius-panel);background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary)}",
       ".qols-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:22px 14px 12px 24px;flex:none}",
@@ -814,8 +744,6 @@ window.__ModuleLoader__.load({
       "button[data-qols-row=\"true\"]:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l3)}",
     ].join('\n')
 
-    let catalog = FALLBACK_CATALOG
-
     function english(key) {
       return DICTS.en[key] !== undefined ? DICTS.en[key] : key
     }
@@ -845,12 +773,6 @@ window.__ModuleLoader__.load({
       tag.textContent = CSS
     }
 
-    function textOf(entry, field) {
-      const value = entry[field]
-      const lang = t('nav') === DICTS.ru.nav ? 'ru' : 'en'
-      return value[lang] || value.en
-    }
-
     async function getJson(path) {
       const response = await fetch(path, { credentials: 'same-origin', headers: { accept: 'application/json' } })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -875,239 +797,6 @@ window.__ModuleLoader__.load({
         throw new Error(detail)
       }
       return payload
-    }
-
-    async function loadCatalog() {
-      try {
-        const payload = await getJson(CATALOG_ROUTE)
-        const entries = payload !== null && typeof payload === 'object' ? payload.entries : null
-        if (Array.isArray(entries) && entries.length > 0) catalog = entries
-      } catch (error) {
-        console.warn('[qols] catalog route unavailable, using the built-in copy', messageOf(error))
-      }
-    }
-
-    const TIER_LABELS = { eco: 'Eco', standard: 'Standard', deep: 'Deep', fixed: 'Fixed' }
-    const SOURCE_LABELS = { selected: 'MANUAL', heuristic: 'AUTO', classifier: 'AUTO·AI', fallback: 'AUTO·FB', purpose: 'FIXED' }
-
-    function timeOf(iso) {
-      const date = new Date(iso)
-      if (Number.isNaN(date.getTime())) return ''
-      return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    }
-
-    function decisionTitle(decision) {
-      const bits = [
-        `tier: ${decision.tier}`,
-        `route: ${decision.provider}/${decision.model}${decision.effort ? `/${decision.effort}` : ''}`,
-        `source: ${decision.source}`,
-      ]
-      if (decision.score !== undefined && decision.score !== null) bits.push(`score: ${decision.score}`)
-      if (Array.isArray(decision.signals) && decision.signals.length > 0) bits.push(`signals: ${decision.signals.join(', ')}`)
-      if (decision.classifierMs !== undefined) bits.push(`classifier: ${decision.classifierMs}ms`)
-      if (decision.degraded) bits.push('degraded route')
-      return bits.join('\n')
-    }
-
-    /** Composer badge: the tier the last call actually used in this session. */
-    function AutoBadge(props) {
-      const sessionId = props !== null && typeof props === 'object' ? props.sessionId : undefined
-      const [decision, setDecision] = React.useState(null)
-
-      React.useEffect(() => {
-        if (typeof sessionId !== 'string' || sessionId === '') return undefined
-        let cancelled = false
-        async function tick() {
-          try {
-            const payload = await getJson(`${AUTO_LAST}?sessionId=${encodeURIComponent(sessionId)}`)
-            if (!cancelled) setDecision(payload !== null && typeof payload === 'object' ? (payload.decision ?? null) : null)
-          } catch {
-            if (!cancelled) setDecision(null)
-          }
-        }
-        void tick()
-        const timer = window.setInterval(() => { void tick() }, 5000)
-        return () => {
-          cancelled = true
-          window.clearInterval(timer)
-        }
-      }, [sessionId])
-
-      if (decision === null || decision === undefined) return null
-      const tier = TIER_LABELS[decision.tier] ?? String(decision.tier ?? '—')
-      return h('span', { className: 'qols-auto-dock', title: decisionTitle(decision), 'aria-label': `Auto: ${tier}` },
-        h('span', { className: 'qols-auto-badge' },
-          h('span', { className: 'qols-auto-dot', 'data-tier': String(decision.tier ?? ''), 'aria-hidden': true }),
-          h('span', null, tier),
-        ),
-      )
-    }
-
-    /** Journal rows, newest first; shared by the Auto dialog. */
-    function JournalList(props) {
-      const limit = props !== null && typeof props === 'object' && typeof props.limit === 'number' ? props.limit : 12
-      const [entries, setEntries] = React.useState(null)
-      const [error, setError] = React.useState('')
-      const [nonce, setNonce] = React.useState(0)
-
-      React.useEffect(() => {
-        let cancelled = false
-        async function load() {
-          try {
-            const payload = await getJson(`${AUTO_LOG}?limit=${limit}`)
-            if (cancelled) return
-            setEntries(Array.isArray(payload?.entries) ? payload.entries : [])
-            setError('')
-          } catch (failure) {
-            if (cancelled) return
-            setEntries([])
-            setError(messageOf(failure))
-          }
-        }
-        void load()
-        return () => { cancelled = true }
-      }, [nonce, limit])
-
-      let body
-      if (entries === null) {
-        body = h('div', { className: 'qols-auto-empty' }, '…')
-      } else if (entries.length === 0) {
-        body = h('div', { className: 'qols-auto-empty' }, error === '' ? t('autoEmpty') : `${t('autoOffline')}: ${error}`)
-      } else {
-        body = h('div', { className: 'qols-auto-list' }, entries.map((entry, index) => h('div', {
-          key: `${entry.taskId ?? entry.at ?? index}-${index}`,
-          className: 'qols-auto-row',
-          title: decisionTitle(entry),
-        },
-        h('span', { className: 'qols-auto-time' }, timeOf(entry.at)),
-        h('span', { className: 'qols-auto-tier', 'data-tier': String(entry.tier ?? '') }, TIER_LABELS[entry.tier] ?? String(entry.tier ?? '—')),
-        h('span', { className: 'qols-auto-meta' },
-          `${entry.provider}/${entry.model}${entry.effort ? `/${entry.effort}` : ''}`,
-          ` · ${SOURCE_LABELS[entry.source] ?? entry.source}`,
-          entry.score !== undefined && entry.score !== null ? ` · ${entry.score}` : '',
-          entry.signals && entry.signals.length > 0 ? ` · ${entry.signals.join(',')}` : '',
-        ))))
-      }
-
-      return h('div', { className: 'qols-dialog-section' },
-        h('div', { className: 'qols-auto-head' },
-          h('div', { className: 'qols-dialog-label' }, t('autoRecent')),
-          h('button', { type: 'button', className: 'qols-auto-refresh', onClick: () => setNonce((value) => value + 1) }, t('autoRefresh')),
-        ),
-        body,
-      )
-    }
-
-    /** Auto dialog body: writable judge model, the fixed routes, recent decisions. */
-    function AutoSettings(props) {
-      const description = props !== null && typeof props === 'object' && typeof props.description === 'string' ? props.description : ''
-      const [info, setInfo] = React.useState(null)
-      const [groups, setGroups] = React.useState(null)
-      const [choice, setChoice] = React.useState('')
-      const [saving, setSaving] = React.useState(false)
-      const [note, setNote] = React.useState(null)
-
-      React.useEffect(() => {
-        let cancelled = false
-        async function load() {
-          try {
-            const [settings, models] = await Promise.all([getJson(AUTO_CONFIG), getJson(AUTO_MODELS)])
-            if (cancelled) return
-            setInfo(settings !== null && typeof settings === 'object' ? settings : null)
-            setGroups(Array.isArray(models?.groups) ? models.groups : [])
-            const classifier = settings !== null && typeof settings === 'object' ? settings.classifier : null
-            if (classifier !== null && typeof classifier === 'object') {
-              setChoice(`${classifier.provider}|${classifier.model}`)
-            }
-          } catch (failure) {
-            if (cancelled) return
-            setInfo(null)
-            setGroups([])
-            setNote({ kind: 'error', text: messageOf(failure) })
-          }
-        }
-        void load()
-        return () => { cancelled = true }
-      }, [])
-
-      const classifier = info !== null && info.classifier !== null && typeof info.classifier === 'object' ? info.classifier : null
-      const current = classifier === null ? '' : `${classifier.provider}|${classifier.model}`
-      const dirty = choice !== '' && choice !== current
-
-      async function save() {
-        if (!dirty || saving) return
-        const parts = choice.split('|')
-        if (parts.length !== 2 || parts[0] === '' || parts[1] === '') return
-        setSaving(true)
-        setNote(null)
-        try {
-          const payload = await postJson(AUTO_CONFIG, { classifier: { provider: parts[0], model: parts[1] } })
-          if (payload !== null && typeof payload === 'object') setInfo(payload)
-          setNote({ kind: 'ok', text: t('autoSaved') })
-        } catch (failure) {
-          setNote({ kind: 'error', text: `${t('autoSaveFailed')}: ${messageOf(failure)}` })
-        } finally {
-          setSaving(false)
-        }
-      }
-
-      const sections = []
-
-      if (groups !== null) {
-        const options = []
-        for (const group of groups) {
-          const models = group !== null && typeof group === 'object' && Array.isArray(group.models) ? group.models : []
-          if (models.length === 0) continue
-          options.push(h('optgroup', { key: String(group.id), label: String(group.name ?? group.id) },
-            models.map((model) => h('option', { key: `${group.id}|${model.id}`, value: `${group.id}|${model.id}` }, `${model.name ?? model.id} · ${model.id}`))))
-        }
-        sections.push(h('div', { key: 'judge', className: 'qols-dialog-section' },
-          h('div', { className: 'qols-dialog-label' }, t('autoClassifierModel')),
-          h('div', { className: 'qols-dialog-row' },
-            options.length === 0
-              ? h('div', { className: 'qols-dialog-hint' }, t('autoOffline'))
-              : h('select', {
-                className: 'qols-dialog-select',
-                value: choice,
-                onChange: (event) => { setChoice(event.target.value); setNote(null) },
-              }, options),
-            h('button', { type: 'button', className: 'qols-dialog-button', disabled: !dirty || saving, onClick: () => { void save() } },
-              saving ? '…' : t('autoSave')),
-          ),
-          h('div', { className: 'qols-dialog-hint' }, t('autoJudgeHint')),
-          note === null ? null : h('div', { className: note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error' }, note.text),
-        ))
-      }
-
-      const tiers = info !== null && info.tiers !== null && typeof info.tiers === 'object' ? info.tiers : null
-      if (tiers !== null && Array.isArray(info.tierOrder)) {
-        sections.push(h('div', { key: 'routes', className: 'qols-dialog-section' },
-          h('div', { className: 'qols-dialog-label' }, t('autoRoutes')),
-          h('div', { className: 'qols-dialog-route' }, info.tierOrder.map((id) => {
-            const tier = tiers[id] !== null && typeof tiers[id] === 'object' ? tiers[id] : {}
-            return `${TIER_LABELS[id] ?? id}: ${tier.provider}/${tier.model}${tier.effort ? `/${tier.effort}` : ''}`
-          }).join('\n')),
-        ))
-      }
-      if (info !== null && info.gray !== null && typeof info.gray === 'object') {
-        sections.push(h('div', { key: 'gray', className: 'qols-dialog-section' },
-          h('div', { className: 'qols-dialog-label' }, t('autoGray')),
-          h('div', { className: 'qols-dialog-route' }, `eco ≤ ${info.gray.low} · deep ≥ ${info.gray.high} · classifier between`),
-        ))
-      }
-      if (classifier !== null) {
-        sections.push(h('div', { key: 'classifier', className: 'qols-dialog-section' },
-          h('div', { className: 'qols-dialog-label' }, t('autoClassifier')),
-          h('div', { className: 'qols-dialog-route' }, `thinking: ${classifier.effort ?? 'default'} · timeout: ${classifier.timeoutMs}ms · max tokens: ${classifier.maxTokens}`),
-        ))
-      }
-      sections.push(h(JournalList, { key: 'journal', limit: 20 }))
-      sections.push(h('div', { key: 'note', className: 'qols-dialog-note' }, t('autoReadOnly')))
-
-      return h('div', { className: 'qols-dialog-body' },
-        description === '' ? null : h('div', { className: 'qols-dialog-desc' }, description),
-        sections,
-      )
     }
 
     /** Traps focus in an open modal and restores it to the opener on close. */
@@ -1152,41 +841,6 @@ window.__ModuleLoader__.load({
         }
       }, [active])
       return panel
-    }
-
-    /** One popup per feature: description plus that feature's settings. */
-    function FeatureDialog(props) {
-      const id = props !== null && typeof props === 'object' && typeof props.id === 'string' ? props.id : ''
-      const onClose = props !== null && typeof props === 'object' && typeof props.onClose === 'function' ? props.onClose : () => {}
-      const panel = useModalFocus(id !== '', onClose)
-
-      if (id === '') return null
-      const entry = catalog.find((item) => item.id === id)
-      if (entry === undefined) return null
-
-      const body = h(AutoSettings, { description: textOf(entry, 'description') })
-
-      return h('div', { className: 'qols-dialog-overlay', role: 'presentation', onClick: onClose },
-        h('div', {
-          className: 'qols-dialog',
-          role: 'dialog',
-          'aria-modal': 'true',
-          'aria-labelledby': `qols-dialog-title-${id}`,
-          tabIndex: -1,
-          ref: panel,
-          onClick: (event) => { event.stopPropagation() },
-        },
-        h('div', { className: 'qols-dialog-head' },
-          h('div', { className: 'qols-dialog-title', id: `qols-dialog-title-${id}` }, textOf(entry, 'title')),
-          h('button', { type: 'button', className: 'qols-dialog-close', 'aria-label': t('close'), title: t('close'), onClick: onClose },
-            h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true', focusable: 'false' },
-              h('path', { d: 'M4 4l8 8M12 4l-8 8', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.4', 'stroke-linecap': 'round' }),
-            ),
-          ),
-        ),
-        body,
-        ),
-      )
     }
 
     /** Row-level delete confirmation: Escape cancels, the row stays on failure. */
@@ -1693,12 +1347,12 @@ window.__ModuleLoader__.load({
       const commands = data !== null && Array.isArray(data.commands) ? data.commands : []
       const visible = searchFilter(commands, query, (command) => {
         const action = command.action !== null && typeof command.action === 'object' ? command.action : {}
-        return [command.name, command.description, action.text, action.tier]
+        return [command.name, command.description, action.text]
       })
 
       function startNew() {
         setNote(null)
-        setDraft({ editing: false, name: '', description: '', type: 'prompt', text: '', tier: 'standard' })
+        setDraft({ editing: false, name: '', description: '', type: 'prompt', text: '' })
       }
 
       function startEdit(command) {
@@ -1710,7 +1364,6 @@ window.__ModuleLoader__.load({
           description: command.description,
           type: action.type ?? 'prompt',
           text: action.text ?? '',
-          tier: action.tier ?? 'standard',
         })
       }
 
@@ -1722,9 +1375,7 @@ window.__ModuleLoader__.load({
         if (draft === null) return
         setBusy(true)
         try {
-          const action = draft.type === 'tier'
-            ? { type: 'tier', tier: draft.tier }
-            : { type: draft.type, text: draft.text }
+          const action = { type: draft.type, text: draft.text }
           await postJson(STUDIO_COMMANDS_ROUTE, {
             name: draft.name,
             description: draft.description,
@@ -1794,29 +1445,16 @@ window.__ModuleLoader__.load({
               onChange: (event) => patch('type', event.target.value),
             },
               h('option', { value: 'prompt' }, t('studioCmdPrompt')),
-              h('option', { value: 'tier' }, t('studioCmdTier')),
               h('option', { value: 'say' }, t('studioCmdSay')),
             ),
           ),
-          draft.type === 'tier'
-            ? h('label', { className: 'qols-studio-field' }, t('studioCmdTierValue'),
-              h('select', {
-                value: draft.tier,
-                disabled: busy,
-                onChange: (event) => patch('tier', event.target.value),
-              },
-                h('option', { value: 'eco' }, 'Eco'),
-                h('option', { value: 'standard' }, 'Standard'),
-                h('option', { value: 'deep' }, 'Deep'),
-              ),
-            )
-            : h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioCmdText'),
-              h('textarea', {
-                value: draft.text,
-                disabled: busy,
-                onChange: (event) => patch('text', event.target.value),
-              }),
-            ),
+          h('label', { className: 'qols-studio-field qols-studio-field-wide' }, t('studioCmdText'),
+            h('textarea', {
+              value: draft.text,
+              disabled: busy,
+              onChange: (event) => patch('text', event.target.value),
+            }),
+          ),
         ),
         h('div', { className: 'qols-studio-actions qols-studio-form-actions' },
           h('button', {
@@ -1839,7 +1477,7 @@ window.__ModuleLoader__.load({
         ? h(StudioEmpty, { icon: 'commands', text: commands.length === 0 ? t('studioCmdEmpty') : t('studioNoMatches') })
         : h('div', { className: 'qols-studio-list' }, visible.map((command) => {
           const action = command.action !== null && typeof command.action === 'object' ? command.action : {}
-          const summary = action.type === 'tier' ? `tier → ${action.tier}` : String(action.text ?? '')
+          const summary = String(action.text ?? '')
           const editing = draft !== null && draft.editing === true && draft.name === command.name
           return h('div', {
             key: command.name,
@@ -3076,26 +2714,7 @@ window.__ModuleLoader__.load({
       )
     }
 
-    const FEATURE_GLYPHS = {
-      auto: 'M8.6 2.6l1.4 3.9 3.9 1.4-3.9 1.4-1.4 3.9-1.4-3.9L3.3 7.9l3.9-1.4zM13.4 11.8l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z',
-      studio: 'M3 3.5h12v11H3zM5.4 6.4h7.2M5.4 9h7.2M5.4 11.6h4.4',
-    }
-
-    function featureGlyph(id) {
-      const path = FEATURE_GLYPHS[id]
-      if (typeof path !== 'string') return null
-      return h('svg', {
-        viewBox: '0 0 18 18',
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: 1.4,
-        strokeLinejoin: 'round',
-        strokeLinecap: 'round',
-        'aria-hidden': true,
-      }, h('path', { d: path }))
-    }
-
-    /** The Prompt Studio glyph, shared by the settings card and the sidebar button. */
+    /** The Prompt Studio glyph, used by the sidebar button and the dialog header. */
     function StudioGlyph(props) {
       const size = props !== null && typeof props === 'object' && Number.isFinite(props.size) ? props.size : 18
       return h('svg', {
@@ -3108,24 +2727,7 @@ window.__ModuleLoader__.load({
         strokeLinejoin: 'round',
         strokeLinecap: 'round',
         'aria-hidden': true,
-      }, h('path', { d: FEATURE_GLYPHS.studio }))
-    }
-
-    /** Studio is one card on the settings page; its editor opens above the page. */
-    function StudioCard(props) {
-      const onOpen = props !== null && typeof props === 'object' && typeof props.onOpen === 'function' ? props.onOpen : () => {}
-      return h('section', { className: 'qols-feature qols-studio-card' },
-        h('span', { className: 'qols-feature-icon', 'aria-hidden': true }, featureGlyph('studio')),
-        h('div', { className: 'qols-feature-main' },
-          h('h4', { className: 'qols-feature-title' }, t('studioTitle')),
-          h('p', { className: 'qols-feature-desc' }, t('studioCardHint')),
-        ),
-        h('button', {
-          type: 'button',
-          className: 'qols-feature-edit',
-          onClick: onOpen,
-        }, t('studioOpen')),
-      )
+      }, h('path', { d: 'M3 3.5h12v11H3zM5.4 6.4h7.2M5.4 9h7.2M5.4 11.6h4.4' }))
     }
 
     /**
@@ -3281,11 +2883,28 @@ window.__ModuleLoader__.load({
         descriptionKey: 'likedBetterSidebar',
       },
       {
+        name: 'dsh-windows-mcp',
+        title: 'Windows MCP',
+        url: 'https://github.com/helloHub1212/dsh-windows-mcp',
+        descriptionKey: 'likedWindowsMcp',
+      },
+      {
+        name: 'dsh-manage-session',
+        title: 'Manage Session',
+        url: 'https://github.com/drscrewdriver/dsh-manage-session',
+        descriptionKey: 'likedManageSession',
+      },
+      {
+        name: 'dsh-ops',
+        title: 'DSH Ops',
+        url: 'https://github.com/T-Auto/dsh-ops',
+        descriptionKey: 'likedOps',
+      },
+      {
         name: 'dshmarket',
         title: 'DSH Market',
         url: 'https://github.com/dsh-market/dsh-market',
         descriptionKey: 'likedDshMarket',
-        core: true,
       },
     ]
 
@@ -3299,7 +2918,7 @@ window.__ModuleLoader__.load({
     function loadLikedUpdates(force = false) {
       if (!force && likedUpdatesCache !== null) return Promise.resolve(likedUpdatesCache)
       if (!force && likedUpdatesInflight !== null) return likedUpdatesInflight
-      const request = getJson(force ? '/dsh-market/updates?force=1' : '/dsh-market/updates').then((payload) => {
+      const request = getJson('/api/dsh-qols/liked/updates').then((payload) => {
         likedUpdatesCache = payload !== null && typeof payload === 'object' && payload.updates !== null && typeof payload.updates === 'object'
           ? payload.updates
           : {}
@@ -3324,7 +2943,7 @@ window.__ModuleLoader__.load({
 
       const load = React.useCallback(async () => {
         try {
-          const payload = await getJson('/dsh-market/installed')
+          const payload = await getJson('/api/dsh-qols/liked/status')
           setInstalled(payload !== null && typeof payload === 'object' && payload.installed !== null && typeof payload.installed === 'object'
             ? payload.installed
             : {})
@@ -3332,7 +2951,8 @@ window.__ModuleLoader__.load({
             ? payload.activation
             : {})
         } catch (failure) {
-          setInstalled(null)
+          setInstalled({})
+          setActivation({})
           setNote({ kind: 'error', text: `${t('likedFailed')}: ${messageOf(failure)}` })
         }
       }, [])
@@ -3370,30 +2990,24 @@ window.__ModuleLoader__.load({
         setNote(null)
         try {
           let result = null
-          if (action === 'install') result = await postJson('/dsh-market/install', { url: entry.url })
+          if (action === 'install') result = await postJson('/api/dsh-qols/liked/install', { name: entry.name })
           else if (action === 'update') {
             const update = updates !== null && typeof updates === 'object' && Object.hasOwn(updates, entry.name) ? updates[entry.name] : null
-            const held = update !== null && typeof update === 'object' && update.updateAvailable !== true && update.heldUpdate !== undefined
-            if (entry.core === true) {
-              const version = update !== null && typeof update === 'object' && typeof update.latest === 'string' ? update.latest : ''
-              if (version === '') throw new Error(t('likedUpdateTo'))
-              result = await postJson(LIKED_CORE_UPDATE, { version })
-            } else {
-              result = await postJson('/dsh-market/update', held ? { name: entry.name, force: true } : { name: entry.name })
-            }
+            const version = update !== null && typeof update === 'object' && typeof update.latest === 'string' ? update.latest : ''
+            if (version === '') throw new Error(t('likedUpdateTo'))
+            result = await postJson('/api/dsh-qols/liked/update', { name: entry.name, version })
           }
           else if (action === 'toggle') {
             const state = activation[entry.name]
-            result = await postJson('/dsh-market/toggle', {
+            result = await postJson('/api/dsh-qols/liked/toggle', {
               name: entry.name,
               enabled: state === undefined ? true : state.state === 'disabled',
             })
-          } else result = await postJson('/dsh-market/uninstall', { name: entry.name })
+          } else result = await postJson('/api/dsh-qols/liked/remove', { name: entry.name })
           const appliedLive = action === 'toggle' && result !== null && typeof result === 'object' && result.restart === false
-          const coreUpdated = action === 'update' && entry.core === true
           setNote({
             kind: 'ok',
-            text: coreUpdated ? t('likedCoreUpdated') : appliedLive ? t('likedApplied') : t('likedRestart'),
+            text: appliedLive ? t('likedApplied') : t('likedRestart'),
           })
           // A version cannot change on a toggle; other mutations invalidate the
           // answer, so hide the old badges and let the user ask again.
@@ -3421,7 +3035,7 @@ window.__ModuleLoader__.load({
           && typeof update.latest === 'string'
           && (update.updateAvailable === true || update.heldUpdate !== undefined)
         const actions = []
-        if (known && entry.core !== true) {
+        if (known) {
           actions.push(h('button', {
             key: 'toggle',
             type: 'button',
@@ -3443,7 +3057,7 @@ window.__ModuleLoader__.load({
             onClick: () => { void run(entry, 'update') },
           }, busy === entry.name ? t('likedWorking') : t('likedUpdate')))
         }
-        if (entry.core !== true) actions.push(h('button', {
+        actions.push(h('button', {
           key: 'install-remove',
           type: 'button',
           className: 'qols-studio-button',
@@ -3457,7 +3071,6 @@ window.__ModuleLoader__.load({
             h('div', { className: 'qols-studio-line' },
               h('span', { className: 'qols-studio-name' }, entry.title),
               h('span', { className: 'qols-studio-badge', 'data-tone': known ? 'success' : undefined }, installed === null ? t('likedChecking') : known ? installedLabel : t('likedNotInstalled')),
-              entry.core === true ? h('span', { className: 'qols-studio-badge' }, t('likedCore')) : null,
               hasUpdate ? h('span', { className: 'qols-studio-badge', 'data-tone': 'warn' }, `${t('likedUpdateTo')} ${update.latest}`) : null,
             ),
             h('p', { className: 'qols-studio-desc', title: t(entry.descriptionKey) }, t(entry.descriptionKey)),
@@ -3884,41 +3497,17 @@ window.__ModuleLoader__.load({
 
 
     function QolsSettings() {
-      const [openId, setOpenId] = React.useState('')
-      const [studioCardOpen, setStudioCardOpen] = React.useState(false)
-      const features = catalog.filter((entry) => entry.id !== 'studio')
+      // Prompt Studio stays reachable from its sidebar row and overlay; it has no settings card.
       return h('div', { className: 'qols-settings' },
         h('header', { className: 'qols-page-head' },
           h('h2', { className: 'qols-page-title' }, t('pageTitle')),
           h('p', { className: 'qols-page-desc' }, t('pageHint')),
         ),
-        features.length > 0
-          ? h('section', { className: 'qols-group' },
-            h('h3', { className: 'qols-group-title' }, t('featuresTitle')),
-            h('div', { className: 'qols-stack' }, features.map((entry) => h('section', { key: entry.id, className: 'qols-feature' },
-              h('span', { className: 'qols-feature-icon', 'aria-hidden': true }, featureGlyph(entry.id)),
-              h('div', { className: 'qols-feature-main' },
-                h('div', { className: 'qols-feature-head' },
-                  h('h4', { className: 'qols-feature-title' }, textOf(entry, 'title')),
-                ),
-                h('p', { className: 'qols-feature-desc' }, textOf(entry, 'description')),
-              ),
-              h('button', {
-                type: 'button',
-                className: 'qols-feature-edit',
-                onClick: () => setOpenId(entry.id),
-              }, t('edit')),
-            ))),
-          )
-          : null,
         h('div', { className: 'qols-stack' },
           h(UsageSettings),
           h(ReleaseNotesPanel),
-          h(StudioCard, { onOpen: () => setStudioCardOpen(true) }),
           h(DiagnosticsPanel),
         ),
-        h(FeatureDialog, { id: openId, onClose: () => setOpenId('') }),
-        h(StudioDialog, { open: studioCardOpen, onClose: () => setStudioCardOpen(false) }),
       )
     }
 
@@ -3962,8 +3551,6 @@ window.__ModuleLoader__.load({
       } catch (error) {
         console.error('[qols] locale failed', error)
       }
-
-      void loadCatalog()
 
       // Prompt Studio's "create via chat" hands a ready questionnaire to a fresh Session.
       // Replace the draft so clicking another section swaps the questionnaire instead of
@@ -4038,17 +3625,6 @@ window.__ModuleLoader__.load({
 
       // Version lookup is manual: the Liked plugins tab has a "Check for
       // updates" button. Do not spend a request on every page session.
-
-      try {
-        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
-          name: 'conversation.composer.dock',
-          id: 'qols-auto',
-          order: 3,
-          label: () => t('autoModel'),
-        }, AutoBadge))
-      } catch (error) {
-        console.error('[qols] auto badge failed', error)
-      }
 
       // The live cost sits in the composer tool row, directly under the running
       // status line: the chat flow renders "Deep diving for …" from shipped code

@@ -24,12 +24,11 @@ There are two independent steps, and they can be done in either order.
 ## 2. Open the pull request to the catalogue
 
 1. Fork `https://github.com/awesome-dsh-plugin/awesome-dsh-plugin`.
-2. In its `README.md`, add **one** bullet to the section that fits best — for QoLs that is the
-   models/providers section, with the interface section as the alternative; use the exact heading the
+2. In its `README.md`, add **one** bullet to the **interface** section; use the exact heading the
    list uses today:
 
    ```markdown
-   - [Kalashya/dsh-qols](https://github.com/Kalashya/dsh-qols) - An Auto model that picks the cheapest model and effort per task, session cost, and Prompt Studio for skills, commands, rules, agent presets and the global AGENTS.md.
+   - [Kalashya/dsh-qols](https://github.com/Kalashya/dsh-qols) - Usage and session cost in one card, DSH release notes, and Prompt Studio for skills, commands, rules, agent presets and the global AGENTS.md.
    ```
 
 3. Keep the entry to that single line: the list's CI derives `plugins.json` from the bullets, so no

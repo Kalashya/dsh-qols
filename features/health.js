@@ -38,17 +38,6 @@ export function resetRegistrations() {
   registrations.clear()
 }
 
-function checkAuto() {
-  const file = qolsStorage('auto/settings.json')
-  if (!existsSync(file)) return { ok: true, detail: 'defaults (no saved settings)' }
-  try {
-    JSON.parse(readFileSync(file, 'utf8'))
-    return { ok: true, detail: 'settings saved' }
-  } catch {
-    return { ok: false, detail: 'settings file is not valid JSON' }
-  }
-}
-
 function checkCatalog() {
   if (!Array.isArray(catalog) || catalog.length === 0) return { ok: false, detail: 'catalog is empty' }
   for (const entry of catalog) {
@@ -76,7 +65,6 @@ function checkUsage() {
 }
 
 const CHECKS = {
-  auto: checkAuto,
   catalog: checkCatalog,
   diagnostics: () => ({ ok: true, detail: 'route registered' }),
   usage: checkUsage,

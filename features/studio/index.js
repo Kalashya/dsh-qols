@@ -34,7 +34,6 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { config as autoConfig } from '../auto/config.js'
 import { ROOT_IDS, describeRoot, studioRoots } from './roots.js'
 import { deleteSkill, listSkills, writeSkill } from './skills.js'
 import { CommandStore } from './commands.js'
@@ -348,12 +347,6 @@ function instructionHandler(req, res) {
   })
 }
 
-/** Change the Auto tier for tasks that leave the decision to Auto. */
-function setTier(tier) {
-  autoConfig.defaultEffort = tier
-  log(`[qols-studio] auto tier set to ${tier}`)
-}
-
 export const feature = {
   id: 'studio',
   register(ctx) {
@@ -361,7 +354,6 @@ export const feature = {
     const runtime = createCommandRuntime({
       store,
       log,
-      setTier,
       getRules: () => listRules(rulesRoots(), log),
     })
     try {

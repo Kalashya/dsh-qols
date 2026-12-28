@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Liked plugins expanded and self-contained** — added **Windows MCP** (`dsh-windows-mcp`),
+  **Manage Session** (`dsh-manage-session`) and **DSH Ops** (`dsh-ops`). Removed the **Core** badge
+  and restrictions from **DSH Market**: every row now has the same activation switch, Remove/Install
+  and Update controls. QoLs' own host routes (`GET /api/dsh-qols/liked/status`, `GET /api/dsh-qols/liked/updates`,
+  `POST /api/dsh-qols/liked/{install,update,toggle,remove}`) call the profile's `pluginManager` service
+  directly — the same operations as the Plugins page and `plugin_manager` tool. Liked plugins no longer
+  depend on `/dsh-market/*` routes or spawn pnpm themselves; the legacy `/api/dsh-qols/liked/update-core`
+  route is gone. `updates.enabled: false` disables the mutating Liked plugins routes.
+- **Prompt Studio opens from the sidebar only** — removed the Prompt Studio card from
+  **Settings → QoLs**; the sidebar row and its overlay remain the single entry point.
+- **Session cost merged into Usage** — Usage is now one feature and one **Settings → QoLs → Usage**
+  card. The sidebar card, current-session cost marker, per-turn cost line under finished answers and
+  their settings live together; the separate Session cost catalog entry and dialog are gone. The
+  catalog now lists Usage, Prompt Studio and Liked plugins.
+- **Release metadata** — package description, keywords (`usage`), market index and submission docs
+  describe the consolidated Usage feature; category is `interface`.
+
+### Removed
+
+- **Auto model** — removed the `qols-auto` LLM provider, adaptive router/heuristic/judge, tiers,
+  composer badge, settings dialog, decision journal (`storages/qols/auto/`), `/api/dsh-qols/auto/*`
+  routes, Auto catalog entry, diagnostics row, client strings/styles and Auto-only suites/tests.
+- **Tier slash commands** — the `tier` action is no longer valid for Prompt Studio commands;
+  existing stored `tier` commands are skipped on load. Use a `prompt` or `say` command instead.
+
 ## [1.1.3] - 2026-12-27
 
 ### Changed

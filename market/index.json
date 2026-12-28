@@ -16,12 +16,6 @@
           "ru": "Интерфейс"
         }
       },
-      "models": {
-        "title": {
-          "en": "Models",
-          "ru": "Модели"
-        }
-      }
     }
   },
   "plugins": [
@@ -32,8 +26,8 @@
         "ru": "QoLs"
       },
       "description": {
-        "en": "Quality-of-life extras for DeepSeek Harness: an Auto model that picks the cheapest model and effort for every task, session cost, and Prompt Studio for skills, commands, rules, agent presets and the global AGENTS.md.",
-        "ru": "Auto-модель, которая выбирает модель и уровень рассуждений под задачу, стоимость сессии и Prompt Studio для навыков, команд, правил, пресетов агентов и глобального AGENTS.md."
+        "en": "Quality-of-life extras for DeepSeek Harness: usage and session cost in one card, DSH release notes, and Prompt Studio for skills, commands, rules, agent presets and the global AGENTS.md.",
+        "ru": "Расходы и стоимость сессии в одной карточке, release notes DSH и Prompt Studio для навыков, команд, правил, пресетов агентов и глобального AGENTS.md."
       },
       "icon": "../icon.svg",
       "author": "Kalash",
@@ -42,7 +36,7 @@
         "url": "https://github.com/Kalashya/dsh-qols"
       },
       "metadata": {
-        "category": "models",
+        "category": "interface",
         "keywords": [
           "dsh",
           "dsh-plugin",
@@ -51,7 +45,7 @@
           "harness-plugin",
           "qol",
           "prompt-studio",
-          "model-router"
+          "usage"
         ]
       },
       "versions": [

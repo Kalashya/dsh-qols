@@ -2,23 +2,20 @@
 
 Quality-of-life extras for [DeepSeek Harness](https://github.com/deepseek-ai):
 
-- **Auto** — routes each task to a cheap or deep model by difficulty.
-- **Usage** — shows today's spend, wallet balance and the day's peak/off-peak rail.
+- **Usage** — one card for today's spend, wallet balance, the day's peak/off-peak rail, the current session cost in the sidebar footer and a per-turn cost line under every finished answer.
 - **DSH release notes** — the official DeepSeek Harness changelog in **Settings → QoLs**, compared with the installed version.
 - **Prompt Studio** — edits skills, commands, rules, agent presets and the global `AGENTS.md`.
 - **Diagnostics** — shows which features loaded and why one failed.
 - **Liked plugins** — a short, curated list of compatible third-party plugins.
 
-Everything runs locally except the opt-in release notes check (GitHub API). The plugin adds one
-model provider (`qols-auto`), a few small HTTP routes and five UI surfaces: the Prompt Studio row in
-the sidebar, the Auto badge, the usage card, the per-turn cost line and the Settings → QoLs page.
+Everything runs locally except the opt-in release notes check (GitHub API) and the DSH plugin
+manager's own package operations when Liked plugins installs or updates a plugin. The plugin adds a few small HTTP routes and four UI surfaces: the Prompt Studio row in
+the sidebar, the Usage card and per-turn cost line, and the Settings → QoLs page.
 
 ## Requirements
 
 - DeepSeek Harness `^0.4.0-alpha.1`.
 - Node.js 22+ only if you run the test suites from source.
-- At least one connected `deepseek-*` model. With only `deepseek-official`, Auto still works through
-  the `deepseek-flash` / `high` fallback.
 
 ## Install
 
@@ -38,40 +35,17 @@ plugin's page in the built-in Plugin Manager; link, Git and tarball installs are
 the registry. Restart DSH afterwards — host modules are loaded at startup. The plugin appears as the
 `qols` profile layer and as **Settings → QoLs**.
 
-To make Auto the default, choose `QoLs Auto / Auto` in **Settings → Models**. Subagents inherit the
-parent route; for a separate route, enable **Plugins → Subagent → Model selection** and add
-`qols-auto/auto`.
-
 **Discover:** the plugin appears there only after an index source lists it. See
 [docs/market-submission.md](docs/market-submission.md).
 
-## Auto
-
-Pick `QoLs Auto / Auto` in the model menu or with `/model`.
-
-| Tier | Route | Used for |
-|---|---|---|
-| Eco | `deepseek-flash`, effort `off` | greetings, short questions, simple lookups |
-| Standard | `deepseek-flash`, effort `high` | ordinary work |
-| Deep | `deepseek-v4-pro`, effort `max` | refactors, architecture, proofs, large diffs |
-
-A task is one user message: the decision is made once and reused for its tool steps, so the prompt
-cache and reasoning continuity are preserved. A cheap heuristic scores the text first; the judge
-model runs only in the grey zone (`0.35 < score < 0.70`), so most tasks pay no judging cost.
-
-- The judge model is selectable in **Settings → QoLs → Auto**.
-- The badge under the composer shows the current tier; its tooltip shows route, score and signals.
-- Decisions are journaled in **Settings → QoLs**. Task text is not stored, only a SHA-256 prefix.
-- Compaction and session-title calls use a fixed cheap route; images never go to the text-only Deep
-  tier.
-
 ## Usage
 
-The sidebar footer shows today's spend and the wallet balance (topped-up wallet first, otherwise the
-grant), with a warning below the threshold. The day rail shows peak and off-peak spans, the current
-time and a chip such as `Off-peak · Peak in 9h 50m`. Weekends and Chinese public holidays are
-off-peak all day. Both money rows can be hidden together in **Settings → QoLs → Usage**; the rail and
-chip stay.
+Usage is one feature and one **Settings → QoLs → Usage** card. The sidebar footer shows today's spend
+and the wallet balance (topped-up wallet first, otherwise the grant), with a warning below the
+threshold. The day rail shows peak and off-peak spans, the current time and a chip such as
+`Off-peak · Peak in 9h 50m`. Weekends and Chinese public holidays are off-peak all day. Both money
+rows can be hidden together in that card; the rail and chip stay. The same Usage card owns the
+session cost and per-turn line settings; there is no separate Session cost module or dialog.
 
 Each finished turn adds a tail line with its own cost, token split and model calls, keyed by the
 harness turn number so it survives a reload. While a turn runs, a composer chip counts it
@@ -108,7 +82,7 @@ re-read and re-render every `.md` file on each launch. Release notes are never f
 
 ## Prompt Studio
 
-Open it from the Prompt Studio row above Workspaces or from **Settings → QoLs**. It is an overlay
+Open it from the Prompt Studio row above Workspaces. It is an overlay
 above the app frame; the conversation stays mounted behind it. Escape or the close button closes it.
 
 | Tab | What it edits |
@@ -134,12 +108,15 @@ prompts or message text.
 ## Liked plugins
 
 **Settings → Liked plugins** is a curated list of third-party plugins that work with QoLs. Rows show
-installed state, version, repository link and Install / Update / Remove controls. The list seeds
-**billion-context**, **Better Sidebar** and **DSH Market**; the market row is marked **Core** because
-this page uses its routes. These plugins are not built by the QoLs author — all credit belongs to
-their authors. Install/update/remove for third-party rows go through `dshmarket`'s host routes; the
-Core row's update runs `pnpm` in the current profile through `POST /api/dsh-qols/liked/update-core`.
-Both ask for a DSH restart.
+installed state, version, repository link and the same Install / Update / toggle / Remove controls
+for every entry. The list seeds **billion-context**, **Better Sidebar**, **Windows MCP**,
+**Manage Session**, **DSH Ops** and **DSH Market**. There is no special "Core" row: every row is
+self-contained and works without DSH Market being installed. QoLs' own host routes call the
+profile's `pluginManager` service directly — the same operations as the Plugins page and the
+`plugin_manager` tool: `GET /api/dsh-qols/liked/status`, `GET /api/dsh-qols/liked/updates`, and
+`POST /api/dsh-qols/liked/{install,update,toggle,remove}`. No `/dsh-market/*` route or direct pnpm
+spawn is involved. These plugins are not built by the QoLs author — all credit belongs to their
+authors. Mutations ask for a DSH restart when the plugin manager reports `restart-required`.
 
 ## Configuration
 
@@ -153,16 +130,15 @@ The loader row accepts one option:
       enabled: false   # default: true
 ```
 
-`updates.enabled: false` disables `POST /api/dsh-qols/liked/update-core`, the route that rewrites the
-current profile with pnpm. Diagnostics then reports the updater as degraded; everything else works.
-Use it when the profile is managed outside DSH.
+`updates.enabled: false` disables the mutating Liked plugins routes
+(`POST /api/dsh-qols/liked/{install,update,toggle,remove}`); `status` and `updates` stay readable.
+Diagnostics then reports the liked feature as degraded; everything else works. Use it when the
+profile is managed outside DSH.
 
 ## Data and privacy
 
 | What | Where |
 |---|---|
-| Auto decision journal | `storages/qols/auto/log.jsonl` |
-| Judge model choice | `storages/qols/auto/settings.json` |
 | Usage settings | `storages/qols/usage/settings.json` |
 | Usage ledger | `storages/qols/usage/ledger.jsonl` |
 | Studio commands | `storages/qols/studio/commands.json` |
@@ -171,12 +147,11 @@ Use it when the profile is managed outside DSH.
 | DSH release notes cache | `storages/qols/releases/cache.json` |
 
 `storages/` is inside your DSH home, usually `~/.dsh`. QoLs adds no telemetry. Its routes are local;
-the outbound traffic is the harness model call used by Auto's judge (the task text goes to the
-selected judge model), `pnpm` when you run the Core update, and requests to
+the outbound traffic is the DSH plugin manager's package operations (pnpm/registry or Git) when
+Liked plugins installs or updates a plugin, and requests to
 `https://api.github.com/repos/deepseek-ai/deepseek-harness/releases?per_page=20` when the DSH
 release notes card is opened or refreshed (at most once per six hours unless **Check again** is
-pressed). The journal stores a SHA-256 prefix of the task, never its text. The plugin bundles no
-third-party brand artwork; `icon.svg` is its own mark.
+pressed). The plugin bundles no third-party brand artwork; `icon.svg` is its own mark.
 
 ## Development
 
@@ -197,8 +172,8 @@ dsh plugin --profile desktop add link:C:/path/to/dsh-qols
 | Path | Contents |
 |---|---|
 | `index.js` | plugin entry: `name` / `inject` / `Config` / `apply` |
-| `client.js` | browser bundle: Prompt Studio, Auto badge, settings UI |
-| `features/` | one module per capability: auto, usage, studio, liked, release-notes, health |
+| `client.js` | browser bundle: Prompt Studio, Usage card, settings UI |
+| `features/` | one module per capability: usage, studio, liked, release-notes, health |
 | `scripts/` | `verify.mjs` and `bundle-check.mjs` |
 | `test/`, `suites/` | headless suites run by `node --test` |
 | `cordis.patch.yml` | the bundle's single loader row |
@@ -228,8 +203,7 @@ only things the plugin touches.
 |---|---|
 | No card in Settings → QoLs | the plugin did not load; check the Desktop log for `[qols] feature failed`, then restart |
 | One feature stopped working | open **Settings → QoLs → Diagnostics**; the failing feature and error are listed |
-| `QoLs Auto` missing from the model menu | `/api/dsh-qols/auto/status` reports `registered: false` and the last error |
-| Every task lands on Standard | that is the grey zone with the default judge; switch the judge or inspect the journal |
+| A previously saved tier command is not listed | Auto model and its `tier` command action were removed; create a `prompt` or `say` command instead |
 
 ## Releasing
 
@@ -247,21 +221,24 @@ MIT — see [LICENSE](LICENSE).
 
 ## По-русски
 
-QoLs — небольшие удобства для DeepSeek Harness: маршрутизатор **Auto**, учёт стоимости сессии и
-**Prompt Studio** для навыков, команд, правил, пресетов агентов и глобального `AGENTS.md`.
+QoLs — небольшие удобства для DeepSeek Harness: расходы и **Prompt Studio** для навыков,
+команд, правил, пресетов агентов и глобального `AGENTS.md`.
 
-- **Auto** включается выбором `QoLs Auto / Auto`. Eco — `flash/off`, Standard — `flash/high`,
-  Deep — `v4-pro/max`; судья вызывается только в серой зоне (0.35–0.70).
-- **Стоимость** — карточка в футере сайдбара: расход за сегодня, баланс, пиковые/off-peak часы и
-  строка стоимости каждого хода. Текст задач не сохраняется.
+- **Расходы** — одна карточка в **Настройки → QoLs → Расходы**: карточка в футере сайдбара с
+  расходом за сегодня, балансом и пиковыми/off-peak часами, а также стоимость текущей сессии и
+  строка стоимости каждого завершённого хода. Отдельного модуля Session cost и отдельной карточки
+  Auto больше нет. Текст задач не сохраняется.
 - **DSH Release notes** — карточка в **Настройки → QoLs**: релизы DeepSeek Harness из официального
   GitHub, выпадающий список **Релиз** для выбора заметок одного релиза, отметка установленной
   версии, кэш на 6 часов и кнопка **Проверить снова**.
-- **Prompt Studio** — оверлей из списка панелей или из **Настройки → QoLs**: навыки, команды,
+- **Prompt Studio** — оверлей из списка панелей в сайдбаре: навыки, команды,
   правила, пресеты и глобальный `AGENTS.md`.
 - **Диагностика** — внизу **Настройки → QoLs**: статус каждой фичи и текст ошибки.
-- **Liked plugins** — короткий список совместимых сторонних плагинов; устанавливаются через
-  `dshmarket`.
+- **Liked plugins** — короткий список совместимых сторонних плагинов (billion-context, Better
+  Sidebar, Windows MCP, Manage Session, DSH Ops, DSH Market); каждая строка самодостаточна:
+  установка, обновление, включение и удаление идут через собственные маршруты QoLs
+  `/api/dsh-qols/liked/*` и сервис `pluginManager` (как на странице Plugins и в инструменте
+  `plugin_manager`), без зависимости от DSH Market и без метки Core.
 
 Установка:
 

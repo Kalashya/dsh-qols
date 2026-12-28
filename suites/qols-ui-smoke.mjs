@@ -1,8 +1,8 @@
 /**
  * Headless smoke test for the QoLs client UI: loads client.js with a tiny
- * React/document stub, then renders the settings section, the composer badge,
- * both feature dialogs, the sidebar usage card and the per-turn cost line from
- * realistic host payloads.
+ * React/document stub, then renders the settings section (single Usage card),
+ * the sidebar usage card and the per-turn cost line from realistic host
+ * payloads, and asserts Auto is gone from the client contract.
  *
  * Usage: node qols-ui-smoke.mjs
  */
@@ -61,26 +61,30 @@ globalThis.dshDesktop = undefined
 
 const marketCalls = []
 const releaseCalls = []
+const marketStatus = {
+  installed: { 'billion-context': '0.1.213', 'dsh-windows-mcp': '0.2.24', 'dsh-manage-session': '2.1.69', 'dsh-ops': '0.5.9', dshmarket: '1.66.45' },
+  activation: { 'billion-context': { state: 'live' }, 'dsh-windows-mcp': { state: 'live' }, 'dsh-manage-session': { state: 'live' }, 'dsh-ops': { state: 'live' }, dshmarket: { state: 'live' } },
+}
+const marketUpdates = {
+  updates: { 'billion-context': { current: '0.1.213', latest: '0.2.0', updateAvailable: true }, dshmarket: { current: '1.66.45', latest: '1.73.17', updateAvailable: true } },
+  errors: {},
+}
 globalThis.fetch = async (path, options = {}) => {
   const url = String(path)
   if (url.startsWith('/api/dsh-qols/releases/notes')) {
     releaseCalls.push(url)
     return { ok: true, status: 200, json: async () => ({ ok: true, releases: [], installed: { version: '0.4.0-rc.1' }, latest: null, fetchedAt: null, sourceUrl: 'https://github.com/deepseek-ai/deepseek-harness/releases' }) }
   }
-  if (url.includes('/dsh-market/installed')) {
-    return { ok: true, status: 200, json: async () => ({ installed: { 'billion-context': '0.1.213', dshmarket: '1.66.45' }, activation: { 'billion-context': { state: 'live' }, dshmarket: { state: 'live' } } }) }
+  if (url.includes('/api/dsh-qols/liked/status')) {
+    return { ok: true, status: 200, json: async () => ({ ok: true, installed: marketStatus.installed, activation: marketStatus.activation }) }
   }
-  if (url.includes('/dsh-market/updates')) {
+  if (url.includes('/api/dsh-qols/liked/updates')) {
     marketCalls.push({ url, body: '' })
-    return { ok: true, status: 200, json: async () => ({ updates: { 'billion-context': { current: '0.1.213', latest: '0.2.0', updateAvailable: true }, dshmarket: { current: '1.66.45', latest: '1.73.17', updateAvailable: false, heldUpdate: { latest: '1.73.17', until: '2026-11-10T17:08:25.694Z' } } } }) }
+    return { ok: true, status: 200, json: async () => ({ ok: true, updates: marketUpdates.updates, errors: marketUpdates.errors }) }
   }
-  if (url.includes('/api/dsh-qols/liked/update-core')) {
+  if (url.includes('/api/dsh-qols/liked/install') || url.includes('/api/dsh-qols/liked/update') || url.includes('/api/dsh-qols/liked/toggle') || url.includes('/api/dsh-qols/liked/remove')) {
     marketCalls.push({ url, body: options.body === undefined ? '' : String(options.body) })
-    return { ok: true, status: 200, json: async () => ({ ok: true, name: 'dshmarket', version: '1.73.17', restart: true }) }
-  }
-  if (url.includes('/dsh-market/install') || url.includes('/dsh-market/uninstall') || url.includes('/dsh-market/update') || url.includes('/dsh-market/toggle')) {
-    marketCalls.push({ url, body: options.body === undefined ? '' : String(options.body) })
-    return { ok: true, status: 200, json: async () => ({ ok: true }) }
+    return { ok: true, status: 200, json: async () => ({ ok: true, changed: true, application: 'restart-required', restart: true }) }
   }
   throw new Error(`network disabled in smoke test: ${url}`)
 }
@@ -134,9 +138,10 @@ if (registrations.length !== registrationsAfterFirstApply) {
 }
 
 const settingsSlot = registrations.find((entry) => entry.meta.id === 'qols')
-const badgeSlot = registrations.find((entry) => entry.meta.id === 'qols-auto')
 if (settingsSlot === undefined) throw new Error('settings.section was not registered')
-if (badgeSlot === undefined) throw new Error('auto badge was not registered')
+if (registrations.some((entry) => entry.meta.id === 'qols-auto' || entry.meta.name === 'conversation.composer.dock')) {
+  throw new Error('Auto badge must be removed from the composer dock')
+}
 const studioOverlaySlot = registrations.find((entry) => entry.meta.name === 'shell.overlay' && entry.meta.id === 'qols-studio-overlay')
 if (studioOverlaySlot === undefined) throw new Error('Prompt Studio overlay was not registered')
 if (studioOverlaySlot.meta.order !== 10) throw new Error(`Prompt Studio overlay order must be 10, got ${studioOverlaySlot.meta.order}`)
@@ -166,10 +171,6 @@ if (likedSlot.meta.order <= settingsSlot.meta.order) throw new Error(`Liked plug
 if (typeof likedSlot.meta.label !== 'function' || likedSlot.meta.label() !== 'Liked plugins') {
   throw new Error('Liked plugins section must be labelled Liked plugins')
 }
-if (badgeSlot.meta.name !== 'conversation.composer.dock') {
-  throw new Error(`badge registered into ${badgeSlot.meta.name}, expected conversation.composer.dock`)
-}
-
 function walk(node, visit) {
   if (node === null || typeof node !== 'object') return
   if (Array.isArray(node)) { for (const child of node) walk(child, visit); return }
@@ -208,30 +209,18 @@ const sections = []
 walk(tree, (node) => {
   if (node.type === 'section' && node.props?.className === 'qols-feature') sections.push(node)
 })
-if (sections.length !== 1) throw new Error(`expected 1 feature card, got ${sections.length}`)
+if (sections.length !== 0) throw new Error(`expected no separate catalog feature cards, got ${sections.length}`)
 
 const buttons = []
 walk(tree, (node) => {
   if (node.type === 'button' && node.props?.className === 'qols-feature-edit') buttons.push(node)
 })
-if (buttons.length !== 1) throw new Error(`expected an Edit button on the feature card, got ${buttons.length}`)
-let studioCardType
+if (buttons.length !== 0) throw new Error(`expected no catalog Edit buttons, got ${buttons.length}`)
+let legacyStudioCard = 0
 walk(tree, (node) => {
-  if (typeof node.type === 'function' && node.type.name === 'StudioCard') studioCardType = node.type
+  if (typeof node.type === 'function' && node.type.name === 'StudioCard') legacyStudioCard += 1
 })
-if (studioCardType === undefined) throw new Error('StudioCard missing from the settings tree')
-let openedStudio = 0
-const studioCard = dive(studioCardType({ onOpen() { openedStudio += 1 } }))
-let studioCardButtons = 0
-walk(studioCard, (node) => {
-  if (node.type === 'button' && node.props?.className === 'qols-feature-edit') {
-    studioCardButtons += 1
-    if (!collectText(node, []).includes('Open Prompt Studio')) throw new Error('the Prompt Studio card button must say Open Prompt Studio')
-    node.props.onClick()
-  }
-})
-if (studioCardButtons !== 1) throw new Error(`expected one Open Studio button, got ${studioCardButtons}`)
-if (openedStudio !== 1) throw new Error('Open Studio must request the dialog')
+if (legacyStudioCard !== 0) throw new Error('Prompt Studio must not have a card in Settings; the sidebar row is enough')
 
 let mainStack = null
 walk(tree, (node) => {
@@ -240,7 +229,7 @@ walk(tree, (node) => {
   if (names.includes('UsageSettings')) mainStack = names
 })
 if (mainStack === null) throw new Error('the main settings stack is missing')
-const expectedOrder = ['UsageSettings', 'ReleaseNotesPanel', 'StudioCard', 'DiagnosticsPanel']
+const expectedOrder = ['UsageSettings', 'ReleaseNotesPanel', 'DiagnosticsPanel']
 if (mainStack.join(',') !== expectedOrder.join(',')) {
   throw new Error(`Diagnostics must be the last settings card, got ${mainStack.join(', ')}`)
 }
@@ -254,13 +243,13 @@ const groupTitles = []
 walk(tree, (node) => {
   if (node.type === 'h3' && node.props?.className === 'qols-group-title') groupTitles.push(node)
 })
-if (groupTitles.length !== 1) throw new Error(`expected one group label, got ${groupTitles.length}`)
+if (groupTitles.length !== 0) throw new Error(`expected no feature group label, got ${groupTitles.length}`)
 
 // Liked plugins: a separate settings section with one recommended installed and
 // one absent entry; Install must call dshmarket's host route.
 scenario.plan = [
-  { 'billion-context': '0.1.213', dshmarket: '1.66.45' },
-  { 'billion-context': { state: 'live' }, dshmarket: { state: 'live' } },
+  { 'billion-context': '0.1.213', 'dsh-windows-mcp': '0.2.24', 'dsh-manage-session': '2.1.69', 'dsh-ops': '0.5.9', dshmarket: '1.66.45' },
+  { 'billion-context': { state: 'live' }, 'dsh-windows-mcp': { state: 'live' }, 'dsh-manage-session': { state: 'live' }, 'dsh-ops': { state: 'live' }, dshmarket: { state: 'live' } },
   { 'billion-context': { current: '0.1.213', latest: '0.2.0', updateAvailable: true }, dshmarket: { current: '1.66.45', latest: '1.73.17', updateAvailable: false, heldUpdate: { latest: '1.73.17', until: '2026-11-10T17:08:25.694Z' } } },
 ]
 scenario.queue = 3
@@ -274,9 +263,10 @@ walk(likedTree, (node) => {
 })
 if (likedContainer) throw new Error('Liked plugins must not put its rows inside a card container')
 if (!likedBareList) throw new Error('Liked plugins must render a bare row list')
-for (const expected of ['Liked plugins', 'billion-context', 'Installed 0.1.213', 'Update available 0.2.0', 'Better Sidebar', 'Not installed', 'DSH Market', 'Installed 1.66.45', 'Core', 'Remove', 'Install', 'Update']) {
+for (const expected of ['Liked plugins', 'billion-context', 'Installed 0.1.213', 'Update available 0.2.0', 'Better Sidebar', 'Not installed', 'Windows MCP', 'Installed 0.2.24', 'Manage Session', 'Installed 2.1.69', 'DSH Ops', 'Installed 0.5.9', 'DSH Market', 'Installed 1.66.45', 'Remove', 'Install', 'Update']) {
   if (!likedText.includes(expected)) throw new Error(`liked plugins section misses "${expected}": ${likedText.slice(0, 320)}`)
 }
+if (likedText.includes('Core')) throw new Error('DSH Market must not be marked Core anymore')
 if (!likedText.includes('third-party plugins by other developers')) {
   throw new Error(`Liked plugins must credit the plugin authors: ${likedText.slice(0, 320)}`)
 }
@@ -284,7 +274,7 @@ const repoLinks = []
 walk(likedTree, (node) => {
   if (node.type === 'a') repoLinks.push(node)
 })
-if (repoLinks.length !== 3) throw new Error(`every liked plugin must link to its repository, got ${repoLinks.length}`)
+if (repoLinks.length !== 6) throw new Error(`every liked plugin must link to its repository, got ${repoLinks.length}`)
 for (const link of repoLinks) {
   if (typeof link.props?.href !== 'string' || !link.props.href.startsWith('https://github.com/')) {
     throw new Error(`a liked plugin repository link is not a GitHub URL: ${String(link.props?.href)}`)
@@ -293,30 +283,45 @@ for (const link of repoLinks) {
     throw new Error(`a liked plugin repository link must open in a new tab: ${link.props.href}`)
   }
 }
-if (!repoLinks.some((link) => link.props.href === 'https://github.com/ranxianglei/billion-context')) {
-  throw new Error('the billion-context row must link to its repository')
+for (const href of ['https://github.com/ranxianglei/billion-context', 'https://github.com/omdsh-dev/DSH-better-sidebar', 'https://github.com/helloHub1212/dsh-windows-mcp', 'https://github.com/drscrewdriver/dsh-manage-session', 'https://github.com/T-Auto/dsh-ops', 'https://github.com/dsh-market/dsh-market']) {
+  if (!repoLinks.some((link) => link.props.href === href)) throw new Error(`liked plugins is missing the repository link ${href}`)
 }
-let coreLikedRow = null
+let marketLikedRow = null
 walk(likedTree, (node) => {
-  if (node.props?.className === 'qols-studio-row' && collectText(node, []).join(' ').includes('DSH Market')) coreLikedRow = node
+  if (node.props?.className === 'qols-studio-row' && collectText(node, []).join(' ').includes('DSH Market')) marketLikedRow = node
 })
-if (coreLikedRow === null) throw new Error('liked plugins section has no DSH Market row')
-const coreLikedText = collectText(coreLikedRow, []).join(' ')
-if (coreLikedText.includes('Remove') || coreLikedText.includes('Turn off')) {
-  throw new Error(`DSH Market is core and must not expose Remove or an off switch: ${coreLikedText}`)
+if (marketLikedRow === null) throw new Error('liked plugins section has no DSH Market row')
+const marketLikedText = collectText(marketLikedRow, []).join(' ')
+if (!marketLikedText.includes('Remove') || !marketLikedText.includes('Update')) {
+  throw new Error(`DSH Market must expose the same Remove and Update controls as other liked plugins: ${marketLikedText}`)
 }
-let coreUpdateLiked = null
-walk(coreLikedRow, (node) => {
-  if (node.type === 'button' && collectText(node, []).join('') === 'Update') coreUpdateLiked = node
+let marketSwitch = null
+let marketUpdate = null
+let marketRemove = null
+walk(marketLikedRow, (node) => {
+  if (node.type !== 'button') return
+  if (node.props?.className === 'qols-switch') marketSwitch = node
+  const label = collectText(node, []).join('')
+  if (label === 'Update') marketUpdate = node
+  if (label === 'Remove') marketRemove = node
 })
-if (coreUpdateLiked === null) throw new Error(`DSH Market has a held update but no Update button: ${coreLikedText}`)
-coreUpdateLiked.props.onClick()
+if (marketSwitch === null) throw new Error(`DSH Market must expose an activation switch: ${marketLikedText}`)
+if (marketUpdate === null) throw new Error(`DSH Market must expose Update like other liked plugins: ${marketLikedText}`)
+if (marketRemove === null) throw new Error(`DSH Market must expose Remove like other liked plugins: ${marketLikedText}`)
+marketUpdate.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 0))
-if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/update-core') && call.body.includes('"version":"1.73.17"'))) {
-  throw new Error(`Core update must use the QoLs pnpm route: ${JSON.stringify(marketCalls)}`)
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/update') && call.body.includes('"name":"dshmarket"') && call.body.includes('"version":"1.73.17"'))) {
+  throw new Error(`DSH Market update must use QoLs' plugin-manager route: ${JSON.stringify(marketCalls)}`)
 }
-if (marketCalls.some((call) => call.url.includes('/dsh-market/update') && call.body.includes('dshmarket'))) {
-  throw new Error('DSH Market must never update itself through its own route')
+marketSwitch.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 0))
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/toggle') && call.body.includes('"name":"dshmarket"') && call.body.includes('"enabled":false'))) {
+  throw new Error(`DSH Market switch must use QoLs' plugin-manager route: ${JSON.stringify(marketCalls)}`)
+}
+marketRemove.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 0))
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/remove') && call.body.includes('"name":"dshmarket"'))) {
+  throw new Error(`DSH Market remove must use QoLs' plugin-manager route: ${JSON.stringify(marketCalls)}`)
 }
 let updateLiked = null
 let toggleLiked = null
@@ -331,12 +336,12 @@ if (toggleLiked === null) throw new Error('liked plugins section has no activati
 if (toggleLiked.props['aria-checked'] !== 'true') throw new Error('an active plugin switch must be on')
 updateLiked.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 0))
-if (!marketCalls.some((call) => call.url.includes('/dsh-market/update') && call.body.includes('billion-context'))) {
-  throw new Error(`Update must POST the package name: ${JSON.stringify(marketCalls)}`)
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/update') && call.body.includes('billion-context') && call.body.includes('"version":"0.2.0"'))) {
+  throw new Error(`Update must use QoLs' plugin-manager route: ${JSON.stringify(marketCalls)}`)
 }
 toggleLiked.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 0))
-if (!marketCalls.some((call) => call.url.includes('/dsh-market/toggle') && call.body.includes('"enabled":false'))) {
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/toggle') && call.body.includes('"enabled":false'))) {
   throw new Error(`the switch must disable an active plugin: ${JSON.stringify(marketCalls)}`)
 }
 let installLiked = null
@@ -346,13 +351,12 @@ walk(likedTree, (node) => {
 if (installLiked === null) throw new Error('liked plugins section has no Install button')
 installLiked.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 0))
-if (!marketCalls.some((call) => call.url.includes('/dsh-market/install') && call.body.includes('DSH-better-sidebar'))) {
-  throw new Error(`Install must POST the catalog URL to dshmarket: ${JSON.stringify(marketCalls)}`)
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/install') && call.body.includes('"name":"dsh-better-sidebar"'))) {
+  throw new Error(`Install must use QoLs' plugin-manager route: ${JSON.stringify(marketCalls)}`)
 }
 
-// Version lookup is manual: mounting must not spend a request, and the button
-// must ask dshmarket to bypass its own cache.
-const updatesBefore = marketCalls.filter((call) => call.url.includes('/dsh-market/updates')).length
+// Version lookup is manual: mounting must not spend a request.
+const updatesBefore = marketCalls.filter((call) => call.url.includes('/api/dsh-qols/liked/updates')).length
 scenario.plan = [
   { 'billion-context': '0.1.213', dshmarket: '1.66.45' },
   { 'billion-context': { state: 'live' }, dshmarket: { state: 'live' } },
@@ -360,7 +364,7 @@ scenario.plan = [
 ]
 scenario.queue = 3
 const checkTree = mount(() => likedSlot.component())
-if (marketCalls.filter((call) => call.url.includes('/dsh-market/updates')).length !== updatesBefore) {
+if (marketCalls.filter((call) => call.url.includes('/api/dsh-qols/liked/updates')).length !== updatesBefore) {
   throw new Error('mounting Liked plugins must not check for updates automatically')
 }
 let checkButton = null
@@ -370,28 +374,8 @@ walk(checkTree, (node) => {
 if (checkButton === null) throw new Error('Liked plugins has no Check for updates button')
 checkButton.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 0))
-if (!marketCalls.some((call) => call.url.includes('/dsh-market/updates?force=1'))) {
-  throw new Error(`Check for updates must bypass the dshmarket cache: ${JSON.stringify(marketCalls)}`)
-}
-
-// A release held by dshmarket's minimum-release-age policy still has a newer
-// version; the tab must expose it and force the update on explicit request.
-scenario.plan = [
-  { 'billion-context': '0.1.213' },
-  { 'billion-context': { state: 'live' } },
-  { 'billion-context': { current: '0.1.213', latest: '0.2.0', updateAvailable: false, heldUpdate: { latest: '0.2.0' } } },
-]
-scenario.queue = 3
-const heldTree = mount(() => likedSlot.component())
-let heldUpdate = null
-walk(heldTree, (node) => {
-  if (node.type === 'button' && collectText(node, []).join('') === 'Update') heldUpdate = node
-})
-if (heldUpdate === null) throw new Error('a held newer release must still expose Update')
-heldUpdate.props.onClick()
-await new Promise((resolve) => setTimeout(resolve, 0))
-if (!marketCalls.some((call) => call.url.includes('/dsh-market/update') && call.body.includes('"force":true'))) {
-  throw new Error(`updating a held release must ask dshmarket to force it: ${JSON.stringify(marketCalls)}`)
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/updates'))) {
+  throw new Error(`Check for updates must use QoLs' plugin-manager route: ${JSON.stringify(marketCalls)}`)
 }
 scenario.plan = []
 scenario.queue = 0
@@ -399,13 +383,14 @@ scenario.queue = 0
 const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
 if (source.includes('window.confirm')) throw new Error('destructive Studio actions must not use window.confirm')
 if (!source.includes("'aria-checked'")) throw new Error('usage settings must expose aria-checked switches')
+if (source.includes("'/dsh-market/") || source.includes('\"/dsh-market/')) throw new Error('Liked plugins must not depend on DSH Market HTTP routes')
+if (source.includes('/api/dsh-qols/liked/update-core')) throw new Error('the legacy Core updater route must not be used by the client')
 
-let dialogType
+const hasLegacyDialog = []
 walk(tree, (node) => {
-  if (typeof node.type === 'function' && node.type.name === 'FeatureDialog') dialogType = node.type
+  if (typeof node.type === 'function' && (node.type.name === 'FeatureDialog' || node.type.name === 'AutoSettings')) hasLegacyDialog.push(node.type.name)
 })
-if (dialogType === undefined) throw new Error('FeatureDialog missing from the settings tree')
-if (dialogType({ id: '', onClose() {} }) !== null) throw new Error('closed dialog must render nothing')
+if (hasLegacyDialog.length !== 0) throw new Error('Auto/FeatureDialog must be removed from the settings tree: ' + hasLegacyDialog.join(', '))
 
 // The usage settings card maps its stored config straight onto switches. Render
 // it directly with a config, so the key and the label cannot drift apart.
@@ -428,67 +413,14 @@ walk(usageSettingsTree, (node) => {
 if (usageSwitches.length !== 3) throw new Error(`expected 3 usage switches, got ${usageSwitches.length}`)
 if (usageSwitches[2].props['aria-checked'] !== 'false') throw new Error('stored showAmounts:false must render the switch off')
 
-const config = {
-  provider: 'qols-auto',
-  model: 'auto',
-  tierOrder: ['eco', 'standard', 'deep'],
-  tiers: {
-    eco: { provider: 'deepseek-account', model: 'deepseek-flash', effort: 'off' },
-    standard: { provider: 'deepseek-account', model: 'deepseek-flash', effort: 'high' },
-    deep: { provider: 'deepseek-account', model: 'deepseek-v4-pro', effort: 'max' },
-  },
-  gray: { low: 0.35, high: 0.7 },
-  classifier: { provider: 'deepseek-account', model: 'deepseek-flash', effort: 'off', timeoutMs: 2500, maxTokens: 8, source: 'default' },
-}
-
-const modelGroups = [
-  { id: 'deepseek-account', name: 'DeepSeek (account)', models: [
-    { id: 'deepseek-flash', name: 'DeepSeek Flash', efforts: ['off', 'high', 'max'], defaultEffort: 'high' },
-    { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', efforts: ['off', 'high', 'max'], defaultEffort: 'high' },
-  ] },
-  { id: 'deepseek-official', name: 'DeepSeek (API key)', models: [
-    { id: 'deepseek-flash', name: 'DeepSeek Flash', efforts: ['low', 'high'], defaultEffort: 'high' },
-  ] },
-]
-
-const autoPlan = [config, modelGroups, 'deepseek-account|deepseek-flash', false, null, null, null, null]
-scenario.plan = [...autoPlan]
-scenario.queue = 8
-const autoNode = mount(() => dialogType({ id: 'auto', onClose() {} }))
-if (autoNode === null) throw new Error('auto dialog must render when open')
-const autoTree = dive(autoNode)
-const autoText = collectText(autoTree, []).join(' ')
-for (const expected of ['Judge model', 'DeepSeek Flash \u00b7 deepseek-flash', 'Save', 'thinking: off', 'Tier routes and thresholds']) {
-  if (!autoText.includes(expected)) throw new Error('Auto dialog misses "' + expected + '": ' + autoText.slice(0, 320))
-}
-let modal = null
-walk(autoTree, (node) => {
-  if (node.props?.role === 'dialog') modal = node
-})
-if (modal === null) throw new Error('FeatureDialog must expose role=dialog')
-if (modal.props['aria-modal'] !== 'true') throw new Error('FeatureDialog must be a modal')
-if (typeof modal.props['aria-labelledby'] !== 'string') throw new Error('FeatureDialog must be labelled')
-let dialogClose = 0
-walk(autoTree, (node) => {
-  if (node.type === 'button' && node.props?.className === 'qols-dialog-close') dialogClose += 1
-})
-if (dialogClose !== 1) throw new Error('FeatureDialog needs one icon close button, got ' + dialogClose)
-let selects = 0
-walk(autoTree, (node) => { if (node.type === 'select') selects += 1 })
-if (selects !== 1) throw new Error('expected exactly one judge-model select, got ' + selects)
-let optgroups = 0
-walk(autoTree, (node) => { if (node.type === 'optgroup') optgroups += 1 })
-if (optgroups !== 2) throw new Error('expected one group per model connection, got ' + optgroups)
-let options = 0
-walk(autoTree, (node) => { if (node.type === 'option') options += 1 })
-if (options !== 3) throw new Error('expected three models in the dropdown, got ' + options)
-
-// Studio: the card opens a dialog, whose active tab can hand a questionnaire to a new session.
-let studioDialogType
-walk(tree, (node) => {
-  if (typeof node.type === 'function' && node.type.name === 'StudioDialog') studioDialogType = node.type
-})
-if (studioDialogType === undefined) throw new Error('StudioDialog missing from the settings tree')
+// Studio: the sidebar overlay renders a dialog, whose active tab can hand a questionnaire to a new session.
+scenario.plan = []
+scenario.queue = 0
+const studioOverlayElement = studioOverlaySlot.component()
+const studioDialogType = typeof studioOverlayElement?.type === 'function' && studioOverlayElement.type.name === 'StudioDialog'
+  ? studioOverlayElement.type
+  : undefined
+if (studioDialogType === undefined) throw new Error('Prompt Studio overlay must render StudioDialog')
 if (studioDialogType({ open: false, onClose() {} }) !== null) throw new Error('a closed Studio dialog must render nothing')
 
 let closed = 0
@@ -765,30 +697,8 @@ scenario.queue = 5
 const emptyTree = mount(() => releasePanelType())
 if (!collectText(emptyTree, []).join(' ').includes('No releases yet')) throw new Error('empty release list must show its empty state')
 
-// Composer badge: nothing before the first decision, then the tier alone.
-scenario.plan = [null]
-scenario.queue = 1
-if (badgeSlot.component({ sessionId: 'session-1' }) !== null) {
-  throw new Error('badge must render nothing before the first decision')
-}
-scenario.plan = [{
-  tier: 'deep',
-  provider: 'deepseek-account',
-  model: 'deepseek-v4-pro',
-  effort: 'max',
-  source: 'heuristic',
-  score: 0.8,
-  signals: ['plan'],
-}]
-scenario.queue = 1
-const badge = mount(() => badgeSlot.component({ sessionId: 'session-1' }))
-const badgeText = collectText(badge, []).join(' ')
-if (badge === null || !badgeText.includes('Deep')) throw new Error(`badge must show the tier, got: ${badgeText}`)
-if (badgeText.includes('deepseek') || badgeText.includes('max')) {
-  throw new Error(`badge must show only the tier, got: ${badgeText}`)
-}
-if (!String(badge.props.title ?? '').includes('deepseek-v4-pro/max')) {
-  throw new Error(`badge tooltip must keep the route, got: ${badge.props.title}`)
+if (registrations.some((entry) => entry.meta.name === 'conversation.composer.dock')) {
+  throw new Error('the composer dock must have no QoLs entry after Auto removal')
 }
 
 // Usage: the footer card and the per-turn cost line.
@@ -921,10 +831,9 @@ for (const expected of ['Turn cost', '$0.5091', '2 calls', 'deepseek-v4-pro']) {
 console.log('QOLS UI SMOKE PASSED')
 console.log(`- module id: ${definition.id}`)
 console.log(`- registered slots: ${registrations.map((entry) => entry.meta.name).join(', ')}`)
-console.log('- feature cards: 1, Edit buttons: 1')
-console.log('- auto dialog: judge select with 2 connection groups and 3 model options')
-console.log('- badge: tier-only label with the route kept in the tooltip')
+console.log('- settings: no catalog cards or Auto dialog; single Usage settings card')
+console.log('- composer dock: no Auto badge registered')
 console.log('- usage card: today cost/tokens, grant-first balance, peak chip')
 console.log('- usage settings: 3 switches, amounts switch reflects showAmounts')
-console.log('- studio: card opens a 5-tab overlay; the instruction tab edits AGENTS.md; chat hands a skill questionnaire to uiWorkspace and closes')
+console.log('- studio: sidebar overlay opens a 5-tab dialog; the instruction tab edits AGENTS.md; chat hands a skill questionnaire to uiWorkspace and closes')
 console.log('- turn line: details summary with cost, calls and per-call rows')

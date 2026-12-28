@@ -29,7 +29,7 @@ rejects(() => normalizeCommand({ name: 'BadName', description: 'x', action: { ty
 rejects(() => normalizeCommand({ name: 'ok', description: '', action: { type: 'say', text: 'x' } }), 'INVALID', 'no description')
 rejects(() => normalizeCommand({ name: 'ok', description: 'x', action: { type: 'exec', text: 'x' } }), 'INVALID', 'unknown action')
 rejects(() => normalizeCommand({ name: 'ok', description: 'x', action: { type: 'prompt', text: '  ' } }), 'INVALID', 'empty prompt')
-rejects(() => normalizeCommand({ name: 'ok', description: 'x', action: { type: 'tier', tier: 'turbo' } }), 'INVALID', 'bad tier')
+rejects(() => normalizeCommand({ name: 'ok', description: 'x', action: { type: 'tier', tier: 'deep' } }), 'INVALID', 'removed tier action')
 
 const normalized = normalizeCommand({
   name: 'deep-dive',
@@ -41,8 +41,8 @@ if (normalized.action.text !== 'Explain {input}') throw new Error('prompt text w
 
 // --- registry file ----------------------------------------------------------
 store.save({ name: 'b-command', description: 'B', action: { type: 'say', text: 'b' } })
-store.save({ name: 'a-command', description: 'A', action: { type: 'tier', tier: 'deep' } })
-store.save({ name: 'a-command', description: 'A2', action: { type: 'tier', tier: 'eco' } })
+store.save({ name: 'a-command', description: 'A', action: { type: 'say', text: 'a' } })
+store.save({ name: 'a-command', description: 'A2', action: { type: 'say', text: 'a2' } })
 const stored = JSON.parse(readFileSync(join(dir, 'commands.json'), 'utf8'))
 if (stored.version !== COMMANDS_VERSION) throw new Error('registry version is wrong')
 if (stored.commands.length !== 2) throw new Error('upsert did not replace by name')
@@ -66,9 +66,8 @@ const service = {
     return () => { disposed += 1; registrations.delete(definition.name) }
   },
 }
-const tiers = []
 const log = []
-const runtime = createCommandRuntime({ store, log: (line) => log.push(line), setTier: (tier) => tiers.push(tier) })
+const runtime = createCommandRuntime({ store, log: (line) => log.push(line) })
 runtime.attach({
   inject(deps, callback) {
     if (!deps.includes('commands')) throw new Error('unexpected dependency')
@@ -84,11 +83,10 @@ if (promptDefinition.description !== 'B') throw new Error('definition descriptio
 const said = await promptDefinition.handler({ rawInput: '' })
 if (said.kind !== 'success' || said.text !== 'b') throw new Error('say command returned the wrong result')
 
-// A tier command flips the tier and reports it.
-const tierDefinition = registrations.get('a-command')
-const tierResult = await tierDefinition.handler({ rawInput: '' })
-if (tiers.length !== 1 || tiers[0] !== 'eco') throw new Error('tier command did not call setTier')
-if (tierResult.kind !== 'success' || !tierResult.text.includes('eco')) throw new Error('tier result is wrong')
+// An upserted say command is the surviving definition.
+const upserted = registrations.get('a-command')
+const upsertedResult = await upserted.handler({ rawInput: '' })
+if (upsertedResult.kind !== 'success' || upsertedResult.text !== 'a2') throw new Error('upserted say command returned the wrong result')
 
 // A prompt command hands the text to the agent and substitutes {input}.
 const sent = []
@@ -146,7 +144,6 @@ const ruleService = {
 const ruleRuntime = createCommandRuntime({
   store,
   log: () => {},
-  setTier: () => {},
   getRules: () => [
     { name: 'answer-short', description: 'Short', body: 'Keep it short.', valid: true, enabled: true },
     { name: 'disabled-rule', description: 'Off', body: 'Nope.', valid: true, enabled: false },
@@ -248,8 +245,8 @@ if (rejected.status !== 405 || !String(rejected.headers.allow).includes('DELETE'
 if (!existsSync(join(dir, 'commands.json'))) throw new Error('registry file disappeared')
 
 console.log('QOLS COMMANDS TESTS PASSED')
-console.log('- validation rejects bad names, actions and tiers')
+console.log('- validation rejects bad names, actions and the removed tier action')
 console.log('- the registry upserts by name, sorts and survives a broken file')
-console.log('- registrations follow save/delete; prompt, tier and say handlers behave')
+console.log('- registrations follow save/delete; prompt and say handlers behave')
 console.log('- {input}, {args} and {args[n]} substitute; /rule lists and injects a rule')
 console.log('- GET/POST/DELETE route, 405 with allow, 404 on a missing delete')

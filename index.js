@@ -8,15 +8,16 @@ export const name = 'qols'
 export const inject = ['webServer']
 
 /**
- * The only knob worth exposing: the liked-plugins card can rewrite the profile
- * with pnpm. Teams that pin their profile should be able to turn that off
- * without editing the plugin.
+ * The only knob worth exposing: the Liked plugins card can install, update,
+ * toggle and remove plugins in the profile through the host plugin manager.
+ * Teams that pin their profile can turn those mutations off without editing
+ * the plugin.
  */
 export const Config = Schema.object({
   updates: Schema.object({
     enabled: Schema.boolean()
       .default(true)
-      .description('Allow the liked-plugins card to install dshmarket updates into the current profile.'),
+      .description('Allow the Liked plugins settings section to install, update, toggle and remove plugins in the current profile.'),
   }).default({}),
 })
 

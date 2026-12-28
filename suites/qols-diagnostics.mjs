@@ -12,24 +12,26 @@ const { qolsStorage } = await import('../features/util.js')
 
 // --- feature-level report ---------------------------------------------------
 health.recordRegistration('usage', null)
-health.recordRegistration('auto', new Error('adapter exploded'))
+health.recordRegistration('demo', new Error('route exploded'))
 health.recordRegistration('catalog', null)
 health.recordRegistration('studio', null)
 
-const rows = health.diagnostics([{ id: 'usage' }, { id: 'auto' }, { id: 'catalog' }, { id: 'studio' }, { id: 'ghost' }])
+const rows = health.diagnostics([{ id: 'usage' }, { id: 'demo' }, { id: 'catalog' }, { id: 'studio' }, { id: 'ghost' }])
 const byId = new Map(rows.map((row) => [row.id, row]))
 
 if (byId.get('usage').ok !== true) throw new Error('usage must be ok')
 if (byId.get('usage').detail !== 'defaults (no saved settings)') throw new Error('usage detail: ' + byId.get('usage').detail)
-if (byId.get('auto').ok !== false || byId.get('auto').state !== 'failed') throw new Error('auto must be failed')
-if (!byId.get('auto').error.includes('adapter exploded')) throw new Error('auto error text is lost')
+if (byId.get('demo').ok !== false || byId.get('demo').state !== 'failed') throw new Error('demo must be failed')
+if (!byId.get('demo').error.includes('route exploded')) throw new Error('failure error text is lost')
 if (byId.get('catalog').ok !== true || !byId.get('catalog').detail.includes('entries')) throw new Error('catalog detail is wrong')
 if (byId.get('studio').ok !== true) throw new Error('studio must be ok')
 if (byId.get('ghost').state !== 'unregistered') throw new Error('unknown feature must be unregistered')
 
 // --- catalog completeness ---------------------------------------------------
 const { catalog } = await import('../features/catalog.js')
-if (catalog.length !== 4) throw new Error('catalog must describe every user-facing feature, got ' + catalog.length)
+if (catalog.length !== 3) throw new Error('catalog must describe Usage, Prompt Studio and Liked plugins, got ' + catalog.length)
+if (catalog.some((entry) => entry.id === 'auto' || entry.id === 'session-cost')) throw new Error('catalog must not list Auto or a separate Session cost feature')
+if (!catalog.some((entry) => entry.id === 'usage' && entry.title.en === 'Usage')) throw new Error('Usage must be the single spending feature')
 for (const entry of catalog) {
   for (const locale of ['en', 'ru']) {
     if (typeof entry.title?.[locale] !== 'string' || entry.title[locale] === '') {
@@ -40,35 +42,34 @@ for (const entry of catalog) {
     }
   }
 }
-if (byId.get('catalog').detail !== '4 entries, both locales complete') {
+if (byId.get('catalog').detail !== '3 entries, both locales complete') {
   throw new Error('catalog detail: ' + byId.get('catalog').detail)
 }
 
-// --- liked reports the missing subprocess service instead of pretending -----
-await import('../features/liked/index.js')
+// --- liked reports the missing pluginManager service instead of pretending --
+const { feature: likedFeature } = await import('../features/liked/index.js')
 health.recordRegistration('liked', null)
 const likedBefore = health.diagnostics([{ id: 'liked' }])[0]
-if (likedBefore.state !== 'degraded' || !likedBefore.detail.includes('subprocess')) {
-  throw new Error('liked must degrade without the subprocess service: ' + JSON.stringify(likedBefore))
+if (likedBefore.state !== 'degraded' || !likedBefore.detail.includes('pluginManager')) {
+  throw new Error('liked must degrade without the pluginManager service: ' + JSON.stringify(likedBefore))
 }
-const { feature: likedFeature } = await import('../features/liked/index.js')
 likedFeature.register({
   webServer: { register: () => () => {} },
   effect: (fn) => fn(),
-  get: () => ({ spawn: () => { throw new Error('spawn must not run during registration') } }),
+  get: (name) => name === 'pluginManager' ? { listBundles: async () => [] } : undefined,
 })
 const likedAfter = health.diagnostics([{ id: 'liked' }])[0]
-if (likedAfter.ok !== true) throw new Error('liked must be ok once the service exists: ' + JSON.stringify(likedAfter))
+if (likedAfter.ok !== true) throw new Error('liked must be ok once pluginManager exists: ' + JSON.stringify(likedAfter))
 
-// The plugin config can switch the updater off; diagnostics must say so.
+// The plugin config can switch liked mutations off; diagnostics must say so.
 likedFeature.register({
   webServer: { register: () => () => {} },
   effect: (fn) => fn(),
-  get: () => ({ spawn: () => { throw new Error('spawn must not run during registration') } }),
+  get: (name) => name === 'pluginManager' ? { listBundles: async () => [] } : undefined,
 }, { updatesEnabled: false })
 const likedDisabled = health.diagnostics([{ id: 'liked' }])[0]
 if (likedDisabled.state !== 'degraded' || !likedDisabled.detail.includes('plugin configuration')) {
-  throw new Error('a disabled updater must be reported: ' + JSON.stringify(likedDisabled))
+  throw new Error('a disabled liked feature must be reported: ' + JSON.stringify(likedDisabled))
 }
 
 // A broken settings file degrades usage instead of throwing.

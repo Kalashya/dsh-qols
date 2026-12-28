@@ -1,6 +1,6 @@
 /**
  * Hardening regressions from the 2026-12-18 polish audit: body validation,
- * atomic persistence, ledger normalization, health reset and adapter teardown.
+ * atomic persistence, ledger normalization and health reset.
  */
 
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -8,7 +8,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 
-import { createRegistry } from '../features/auto/registry.js'
 import { diagnostics, recordRegistration, resetRegistrations } from '../features/health.js'
 import { readJsonBody, writeAtomic } from '../features/util.js'
 import { UsageLedger } from '../features/usage/ledger.js'
@@ -73,24 +72,8 @@ recordRegistration('demo', new Error('boom'))
 const failedRow = diagnostics([{ id: 'demo' }])[0]
 ok(failedRow.state === 'failed' && failedRow.error.includes('boom'), 'a registration error is reported')
 
-// Registered adapters are disposed, duplicates are not treated as success, and disposed registries stay closed.
-let disposed = 0
-const llm = { registerAdapter() { return { dispose() { disposed += 1 } } } }
-const registry = createRegistry({ router: {}, log: () => {} })
-registry.register(llm)
-ok(registry.stats().registered === true, 'a successful registration is recorded')
-registry.dispose()
-ok(disposed === 1 && registry.stats().registered === false, 'dispose releases the adapter and clears registered')
-registry.register(llm)
-ok(disposed === 1 && registry.stats().registered === false, 'a disposed registry ignores later registrations')
-const duplicate = createRegistry({ router: {}, log: () => {} })
-duplicate.register({ registerAdapter() { const error = new Error('already registered'); error.code = 'DUPLICATE_ADAPTER'; throw error } })
-ok(duplicate.stats().registered === false && /already registered/.test(duplicate.stats().lastError), 'a duplicate adapter is a logged failure, not success')
-duplicate.dispose()
-
 console.log('ok  JSON body validation uses stable codes')
 console.log('ok  atomic writes clean up temporary files')
 console.log('ok  malformed ledger rows are dropped')
 console.log('ok  health registrations reset between applies')
-console.log('ok  adapter teardown and duplicates are fail-safe')
 console.log('QOLS HARDENING TESTS PASSED')
