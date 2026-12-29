@@ -62,8 +62,8 @@ globalThis.dshDesktop = undefined
 const marketCalls = []
 const releaseCalls = []
 const marketStatus = {
-  installed: { 'billion-context': '0.1.213', 'dsh-windows-mcp': '0.2.24', 'dsh-manage-session': '2.1.69', 'dsh-ops': '0.5.9', dshmarket: '1.66.45' },
-  activation: { 'billion-context': { state: 'live' }, 'dsh-windows-mcp': { state: 'live' }, 'dsh-manage-session': { state: 'live' }, 'dsh-ops': { state: 'live' }, dshmarket: { state: 'live' } },
+  installed: { 'billion-context': '0.1.213', 'dsh-windows-mcp': '0.2.24', 'dsh-manage-session': '2.1.69', dshmarket: '1.66.45' },
+  activation: { 'billion-context': { state: 'live' }, 'dsh-windows-mcp': { state: 'live' }, 'dsh-manage-session': { state: 'live' }, dshmarket: { state: 'live' } },
 }
 const marketUpdates = {
   updates: { 'billion-context': { current: '0.1.213', latest: '0.2.0', updateAvailable: true }, dshmarket: { current: '1.66.45', latest: '1.73.17', updateAvailable: true } },
@@ -82,7 +82,7 @@ globalThis.fetch = async (path, options = {}) => {
     marketCalls.push({ url, body: '' })
     return { ok: true, status: 200, json: async () => ({ ok: true, updates: marketUpdates.updates, errors: marketUpdates.errors }) }
   }
-  if (url.includes('/api/dsh-qols/liked/install') || url.includes('/api/dsh-qols/liked/update') || url.includes('/api/dsh-qols/liked/toggle') || url.includes('/api/dsh-qols/liked/remove')) {
+  if (url.includes('/api/dsh-qols/liked/install') || url.includes('/api/dsh-qols/liked/update') || url.includes('/api/dsh-qols/liked/toggle') || url.includes('/api/dsh-qols/liked/remove') || url.includes('/api/dsh-qols/liked/repair')) {
     marketCalls.push({ url, body: options.body === undefined ? '' : String(options.body) })
     return { ok: true, status: 200, json: async () => ({ ok: true, changed: true, application: 'restart-required', restart: true }) }
   }
@@ -248,8 +248,8 @@ if (groupTitles.length !== 0) throw new Error(`expected no feature group label, 
 // Liked plugins: a separate settings section with one recommended installed and
 // one absent entry; Install must call dshmarket's host route.
 scenario.plan = [
-  { 'billion-context': '0.1.213', 'dsh-windows-mcp': '0.2.24', 'dsh-manage-session': '2.1.69', 'dsh-ops': '0.5.9', dshmarket: '1.66.45' },
-  { 'billion-context': { state: 'live' }, 'dsh-windows-mcp': { state: 'live' }, 'dsh-manage-session': { state: 'live' }, 'dsh-ops': { state: 'live' }, dshmarket: { state: 'live' } },
+  { 'billion-context': '0.1.213', 'dsh-windows-mcp': '0.2.24', 'dsh-manage-session': '2.1.69', dshmarket: '1.66.45' },
+  { 'billion-context': { state: 'live' }, 'dsh-windows-mcp': { state: 'live' }, 'dsh-manage-session': { state: 'live' }, dshmarket: { state: 'live' } },
   { 'billion-context': { current: '0.1.213', latest: '0.2.0', updateAvailable: true }, dshmarket: { current: '1.66.45', latest: '1.73.17', updateAvailable: false, heldUpdate: { latest: '1.73.17', until: '2026-11-10T17:08:25.694Z' } } },
 ]
 scenario.queue = 3
@@ -263,9 +263,10 @@ walk(likedTree, (node) => {
 })
 if (likedContainer) throw new Error('Liked plugins must not put its rows inside a card container')
 if (!likedBareList) throw new Error('Liked plugins must render a bare row list')
-for (const expected of ['Liked plugins', 'billion-context', 'Installed 0.1.213', 'Update available 0.2.0', 'Better Sidebar', 'Not installed', 'Windows MCP', 'Installed 0.2.24', 'Manage Session', 'Installed 2.1.69', 'DSH Ops', 'Installed 0.5.9', 'DSH Market', 'Installed 1.66.45', 'Remove', 'Install', 'Update']) {
+for (const expected of ['Liked plugins', 'billion-context', 'Installed 0.1.213', 'Update available 0.2.0', 'Better Sidebar', 'Not installed', 'Windows MCP', 'Installed 0.2.24', 'Manage Session', 'Installed 2.1.69', 'Fix language', 'DSH Market', 'Installed 1.66.45', 'Remove', 'Install', 'Update']) {
   if (!likedText.includes(expected)) throw new Error(`liked plugins section misses "${expected}": ${likedText.slice(0, 320)}`)
 }
+if (likedText.includes('DSH Ops')) throw new Error('DSH Ops must be removed from Liked plugins')
 if (likedText.includes('Core')) throw new Error('DSH Market must not be marked Core anymore')
 if (!likedText.includes('third-party plugins by other developers')) {
   throw new Error(`Liked plugins must credit the plugin authors: ${likedText.slice(0, 320)}`)
@@ -274,7 +275,7 @@ const repoLinks = []
 walk(likedTree, (node) => {
   if (node.type === 'a') repoLinks.push(node)
 })
-if (repoLinks.length !== 6) throw new Error(`every liked plugin must link to its repository, got ${repoLinks.length}`)
+if (repoLinks.length !== 5) throw new Error(`every liked plugin must link to its repository, got ${repoLinks.length}`)
 for (const link of repoLinks) {
   if (typeof link.props?.href !== 'string' || !link.props.href.startsWith('https://github.com/')) {
     throw new Error(`a liked plugin repository link is not a GitHub URL: ${String(link.props?.href)}`)
@@ -283,7 +284,7 @@ for (const link of repoLinks) {
     throw new Error(`a liked plugin repository link must open in a new tab: ${link.props.href}`)
   }
 }
-for (const href of ['https://github.com/ranxianglei/billion-context', 'https://github.com/omdsh-dev/DSH-better-sidebar', 'https://github.com/helloHub1212/dsh-windows-mcp', 'https://github.com/drscrewdriver/dsh-manage-session', 'https://github.com/T-Auto/dsh-ops', 'https://github.com/dsh-market/dsh-market']) {
+for (const href of ['https://github.com/ranxianglei/billion-context', 'https://github.com/omdsh-dev/DSH-better-sidebar', 'https://github.com/helloHub1212/dsh-windows-mcp', 'https://github.com/drscrewdriver/dsh-manage-session', 'https://github.com/dsh-market/dsh-market']) {
   if (!repoLinks.some((link) => link.props.href === href)) throw new Error(`liked plugins is missing the repository link ${href}`)
 }
 let marketLikedRow = null
@@ -322,6 +323,26 @@ marketRemove.props.onClick()
 await new Promise((resolve) => setTimeout(resolve, 0))
 if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/remove') && call.body.includes('"name":"dshmarket"'))) {
   throw new Error(`DSH Market remove must use QoLs' plugin-manager route: ${JSON.stringify(marketCalls)}`)
+}
+let manageSessionRow = null
+walk(likedTree, (node) => {
+  if (node.props?.className === 'qols-studio-row' && collectText(node, []).join(' ').includes('Manage Session')) manageSessionRow = node
+})
+if (manageSessionRow === null) throw new Error('liked plugins section has no Manage Session row')
+let repairLiked = null
+let repairOutsideManage = 0
+walk(manageSessionRow, (node) => {
+  if (node.type === 'button' && node.props?.['data-action'] === 'repair') repairLiked = node
+})
+walk(likedTree, (node) => {
+  if (node.type === 'button' && node.props?.['data-action'] === 'repair' && node !== repairLiked) repairOutsideManage += 1
+})
+if (repairLiked === null) throw new Error('Manage Session row has no language repair button')
+if (repairOutsideManage !== 0) throw new Error('only Manage Session may show the language repair button')
+repairLiked.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 0))
+if (!marketCalls.some((call) => call.url.includes('/api/dsh-qols/liked/repair') && call.body.includes('"name":"dsh-manage-session"'))) {
+  throw new Error(`Fix language must use QoLs' repair route: ${JSON.stringify(marketCalls)}`)
 }
 let updateLiked = null
 let toggleLiked = null

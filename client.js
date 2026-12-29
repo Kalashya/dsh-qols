@@ -180,7 +180,10 @@ window.__ModuleLoader__.load({
         likedDshMarket: 'The plugin market that installs, updates and toggles the other plugins in this list.',
         likedWindowsMcp: 'Windows desktop automation through the MCP bridge: screenshots, UI automation, input, clipboard, processes and registry.',
         likedManageSession: 'Session console for active and archived chats: archive view, workspace search, restore, recycle-bin delete and health checks.',
-        likedOps: 'Native file and PTC tools for DSH on Windows, Linux and macOS, plus optional PowerShell integration.',
+        likedRepair: 'Fix language',
+        likedRepairRestart: 'The Manage Session language fix is applied. Restart DSH to load it.',
+        likedRepairAlready: 'The Manage Session language fix is already applied.',
+        likedRepairFailed: 'Could not apply the Manage Session fix',
         likedRepo: 'Open repository',
         studioNoMatches: 'Nothing matches this search',
         studioConfirmDelete: 'Delete this skill? The file is removed from disk.',
@@ -387,7 +390,10 @@ window.__ModuleLoader__.load({
         likedDshMarket: 'Магазин плагинов, который устанавливает, обновляет и переключает остальные плагины из этого списка.',
         likedWindowsMcp: 'Автоматизация рабочего стола Windows через MCP-мост: скриншоты, UI-автоматизация, ввод, буфер обмена, процессы и реестр.',
         likedManageSession: 'Консоль сессий: активные и архивные чаты, поиск по рабочей области, восстановление, удаление в корзину и проверки состояния.',
-        likedOps: 'Нативные файловые и PTC-инструменты для DSH на Windows, Linux и macOS плюс опциональная интеграция с PowerShell.',
+        likedRepair: 'Починить язык',
+        likedRepairRestart: 'Исправление языка Manage Session применено. Перезапустите DSH, чтобы загрузить его.',
+        likedRepairAlready: 'Исправление языка Manage Session уже применено.',
+        likedRepairFailed: 'Не удалось применить исправление Manage Session',
         likedRepo: 'Открыть репозиторий',
         studioNoMatches: 'Ничего не найдено',
         studioConfirmDelete: 'Удалить навык? Файл будет удалён с диска.',
@@ -2867,7 +2873,7 @@ window.__ModuleLoader__.load({
     /**
      * Plugins that pair well with QoLs. The list is fixed on purpose: it is a
      * short recommendation, not a second marketplace. Install/remove goes
-     * through dshmarket's host routes so the profile wiring stays in one place.
+      * through the host pluginManager service, so profile wiring stays in one place.
      */
     const LIKED_PLUGINS = [
       {
@@ -2893,12 +2899,6 @@ window.__ModuleLoader__.load({
         title: 'Manage Session',
         url: 'https://github.com/drscrewdriver/dsh-manage-session',
         descriptionKey: 'likedManageSession',
-      },
-      {
-        name: 'dsh-ops',
-        title: 'DSH Ops',
-        url: 'https://github.com/T-Auto/dsh-ops',
-        descriptionKey: 'likedOps',
       },
       {
         name: 'dshmarket',
@@ -2990,6 +2990,7 @@ window.__ModuleLoader__.load({
         setNote(null)
         try {
           let result = null
+          let successText = null
           if (action === 'install') result = await postJson('/api/dsh-qols/liked/install', { name: entry.name })
           else if (action === 'update') {
             const update = updates !== null && typeof updates === 'object' && Object.hasOwn(updates, entry.name) ? updates[entry.name] : null
@@ -3003,22 +3004,27 @@ window.__ModuleLoader__.load({
               name: entry.name,
               enabled: state === undefined ? true : state.state === 'disabled',
             })
+          } else if (action === 'repair') {
+            result = await postJson('/api/dsh-qols/liked/repair', { name: entry.name })
+            const already = result !== null && typeof result === 'object' && result.alreadyFixed === true && result.changed !== true
+            successText = already ? t('likedRepairAlready') : t('likedRepairRestart')
           } else result = await postJson('/api/dsh-qols/liked/remove', { name: entry.name })
-          const appliedLive = action === 'toggle' && result !== null && typeof result === 'object' && result.restart === false
-          setNote({
-            kind: 'ok',
-            text: appliedLive ? t('likedApplied') : t('likedRestart'),
-          })
-          // A version cannot change on a toggle; other mutations invalidate the
-          // answer, so hide the old badges and let the user ask again.
-          if (action !== 'toggle') {
+          if (successText === null) {
+            const appliedLive = action === 'toggle' && result !== null && typeof result === 'object' && result.restart === false
+            successText = appliedLive ? t('likedApplied') : t('likedRestart')
+          }
+          setNote({ kind: 'ok', text: successText })
+          // A version cannot change on a toggle or a local repair; other
+          // mutations invalidate the answer, so hide old badges and ask again.
+          if (action !== 'toggle' && action !== 'repair') {
             likedUpdatesCache = null
             likedUpdatesInflight = null
             setUpdates({})
           }
           await load()
         } catch (failure) {
-          setNote({ kind: 'error', text: `${t('likedFailed')}: ${messageOf(failure)}` })
+          const prefix = action === 'repair' ? t('likedRepairFailed') : t('likedFailed')
+          setNote({ kind: 'error', text: `${prefix}: ${messageOf(failure)}` })
         } finally {
           setBusy('')
         }
@@ -3056,6 +3062,17 @@ window.__ModuleLoader__.load({
             disabled: busy !== '',
             onClick: () => { void run(entry, 'update') },
           }, busy === entry.name ? t('likedWorking') : t('likedUpdate')))
+        }
+        if (known && entry.name === 'dsh-manage-session') {
+          actions.push(h('button', {
+            key: 'repair',
+            type: 'button',
+            className: 'qols-studio-button',
+            'data-action': 'repair',
+            disabled: busy !== '',
+            title: t('likedRepair'),
+            onClick: () => { void run(entry, 'repair') },
+          }, busy === entry.name ? t('likedWorking') : t('likedRepair')))
         }
         actions.push(h('button', {
           key: 'install-remove',

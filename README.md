@@ -27,7 +27,7 @@ dsh plugin --profile desktop add dsh-qols
 dsh plugin --profile desktop add github:Kalashya/dsh-qols
 
 # from a release tarball
-dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.2.0/dsh-qols-1.2.0.tgz
+dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.3.0/dsh-qols-1.3.0.tgz
 ```
 
 A registry install shows **Version information** (with **Check again** and **Update**) on the
@@ -110,13 +110,27 @@ prompts or message text.
 **Settings → Liked plugins** is a curated list of third-party plugins that work with QoLs. Rows show
 installed state, version, repository link and the same Install / Update / toggle / Remove controls
 for every entry. The list seeds **billion-context**, **Better Sidebar**, **Windows MCP**,
-**Manage Session**, **DSH Ops** and **DSH Market**. There is no special "Core" row: every row is
+**Manage Session** and **DSH Market**. There is no special "Core" row: every row is
 self-contained and works without DSH Market being installed. QoLs' own host routes call the
 profile's `pluginManager` service directly — the same operations as the Plugins page and the
 `plugin_manager` tool: `GET /api/dsh-qols/liked/status`, `GET /api/dsh-qols/liked/updates`, and
-`POST /api/dsh-qols/liked/{install,update,toggle,remove}`. No `/dsh-market/*` route or direct pnpm
+`POST /api/dsh-qols/liked/{install,update,toggle,remove,repair}`. No `/dsh-market/*` route or direct pnpm
 spawn is involved. These plugins are not built by the QoLs author — all credit belongs to their
 authors. Mutations ask for a DSH restart when the plugin manager reports `restart-required`.
+
+**Manage Session** (`dsh-manage-session`) 2.x renders most of its manager UI without passing the
+active DSH locale to its translate helpers, so those strings fall back to Chinese regardless of the
+DSH language setting. Once Manage Session is installed, its Liked plugins row exposes **Fix
+language**: `POST /api/dsh-qols/liked/repair` with `{"name":"dsh-manage-session"}` patches the
+installed `lib/client.js` in the active profile, keeps the original under
+`storages/qols/backups/manage-session/`, and asks for a DSH restart. The repair is idempotent and
+refuses unknown or incompatible bundles without touching them. The embedded script can also run
+directly:
+
+```bash
+node features/liked/manage-session-fix.js --dry-run   # report the target without writing
+node features/liked/manage-session-fix.js             # back up and patch the installed bundle
+```
 
 ## Configuration
 
@@ -131,7 +145,7 @@ The loader row accepts one option:
 ```
 
 `updates.enabled: false` disables the mutating Liked plugins routes
-(`POST /api/dsh-qols/liked/{install,update,toggle,remove}`); `status` and `updates` stay readable.
+(`POST /api/dsh-qols/liked/{install,update,toggle,remove,repair}`); `status` and `updates` stay readable.
 Diagnostics then reports the liked feature as degraded; everything else works. Use it when the
 profile is managed outside DSH.
 
@@ -145,13 +159,16 @@ profile is managed outside DSH.
 | Studio managed agents | `storages/qols/studio/agents.json` |
 | Studio rules cache | `storages/qols/studio/rules-cache.json` |
 | DSH release notes cache | `storages/qols/releases/cache.json` |
+| Manage Session repair backups | `storages/qols/backups/manage-session/` |
 
 `storages/` is inside your DSH home, usually `~/.dsh`. QoLs adds no telemetry. Its routes are local;
 the outbound traffic is the DSH plugin manager's package operations (pnpm/registry or Git) when
 Liked plugins installs or updates a plugin, and requests to
 `https://api.github.com/repos/deepseek-ai/deepseek-harness/releases?per_page=20` when the DSH
 release notes card is opened or refreshed (at most once per six hours unless **Check again** is
-pressed). The plugin bundles no third-party brand artwork; `icon.svg` is its own mark.
+pressed). The Manage Session repair is local only: it patches that plugin's installed client file in
+the current DSH profile and writes a backup under `storages/qols/`. The plugin bundles no
+third-party brand artwork; `icon.svg` is its own mark.
 
 ## Development
 
@@ -235,10 +252,12 @@ QoLs — небольшие удобства для DeepSeek Harness: расхо
   правила, пресеты и глобальный `AGENTS.md`.
 - **Диагностика** — внизу **Настройки → QoLs**: статус каждой фичи и текст ошибки.
 - **Liked plugins** — короткий список совместимых сторонних плагинов (billion-context, Better
-  Sidebar, Windows MCP, Manage Session, DSH Ops, DSH Market); каждая строка самодостаточна:
+  Sidebar, Windows MCP, Manage Session, DSH Market); каждая строка самодостаточна:
   установка, обновление, включение и удаление идут через собственные маршруты QoLs
   `/api/dsh-qols/liked/*` и сервис `pluginManager` (как на странице Plugins и в инструменте
-  `plugin_manager`), без зависимости от DSH Market и без метки Core.
+  `plugin_manager`), без зависимости от DSH Market и без метки Core. У установленного Manage
+  Session есть кнопка **Починить язык**: скрипт внутри плагина исправляет язык его интерфейса
+  (резервная копия — в `storages/qols/backups/manage-session/`) и просит перезапустить DSH.
 
 Установка:
 

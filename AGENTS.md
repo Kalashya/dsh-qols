@@ -1,6 +1,6 @@
 # AGENTS.md — dsh-qols
 
-`dsh-qols` is a DeepSeek Harness (DSH) plugin: eighteen exact HTTP routes, a QoLs settings section,
+`dsh-qols` is a DeepSeek Harness (DSH) plugin: nineteen exact HTTP routes, a QoLs settings section,
 one **Usage** feature (one settings card for today's spend, balance, peak rail, current session cost
 in the sidebar footer and a per-turn cost line under finished answers), one row in the sidebar panel
 list (**Prompt Studio**), a skills, commands, rules and agent-preset studio that opens as a
@@ -68,7 +68,7 @@ A task is done only when all of these are true:
 | `features/*-host.js` | small host features (catalog, diagnostics) |
 | `features/usage/` | own token meter over `llm/stream`, USD prices, peak schedule, ledger, balance cache, routes |
 | `features/studio/` | studio host: skill/rule roots and text parse/serialize, command registry and live registration into `ctx.commands`, the `qols:rules` prompt section, agent presets read through `agentPresets` + patch snippet builder |
-| `features/liked/` | self-contained Liked plugins host: status/updates/install/update/toggle/remove through the host `pluginManager` service (no DSH Market routes, no pnpm spawn) |
+| `features/liked/` | self-contained Liked plugins host: status/updates/install/update/toggle/remove/repair; plugin operations go through the host `pluginManager` service (no DSH Market routes, no pnpm spawn), while `manage-session-fix.js` repairs the installed `dsh-manage-session` client locale fallback with a backup |
 | `features/release-notes/` | DSH release notes service: GitHub releases fetch, zh/en markdown notes, cache and `GET /api/dsh-qols/releases/notes` |
 | `features/util.js` | shared host helpers (`json`, `readJsonBody`, `query`, `dshHome`, `qolsStorage`) |
 | `client.js` | browser bundle: classic script, React via injected `require`, registers slots |

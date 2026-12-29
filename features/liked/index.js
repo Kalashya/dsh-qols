@@ -7,13 +7,13 @@
  */
 
 import { json, messageOf, readJsonBody } from '../util.js'
+import { MANAGE_SESSION_NAME, repairManageSession } from './manage-session-fix.js'
 
 export const LIKED_BUNDLES = [
   'billion-context',
   'dsh-better-sidebar',
   'dsh-windows-mcp',
   'dsh-manage-session',
-  'dsh-ops',
   'dshmarket',
 ]
 
@@ -24,6 +24,7 @@ export const LIKED_ROUTES = {
   update: '/api/dsh-qols/liked/update',
   toggle: '/api/dsh-qols/liked/toggle',
   remove: '/api/dsh-qols/liked/remove',
+  repair: '/api/dsh-qols/liked/repair',
 }
 
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/
@@ -72,6 +73,7 @@ export function registerRoutes(ctx, overrides = {}) {
     [LIKED_ROUTES.update]: { method: 'POST', handler: updateRoute },
     [LIKED_ROUTES.toggle]: { method: 'POST', handler: toggleRoute },
     [LIKED_ROUTES.remove]: { method: 'POST', handler: removeRoute },
+    [LIKED_ROUTES.repair]: { method: 'POST', handler: repairRoute },
   }
 
   for (const [path, route] of Object.entries(routes)) {
@@ -82,7 +84,7 @@ export function registerRoutes(ctx, overrides = {}) {
         return
       }
       try {
-        await route.handler(req, res, getManager, mutationsEnabled)
+        await route.handler(req, res, getManager, mutationsEnabled, overrides)
       } catch (error) {
         json(res, 502, { ok: false, error: errorText(error) })
       }
@@ -286,4 +288,33 @@ async function removeRoute(req, res, getManager, mutationsEnabled) {
   if (manager === null) return
   const result = await manager.removeBundle(body.name)
   replyChange(res, result)
+}
+
+/**
+ * Repair the installed dsh-manage-session client locale fallback. This is a
+ * local file repair gated by the same mutations switch as plugin changes; it
+ * never goes through pluginManager and never touches other plugins.
+ */
+async function repairRoute(req, res, getManager, mutationsEnabled, overrides = {}) {
+  if (!requireMutations(res, mutationsEnabled)) return
+  const body = await readBody(req, res)
+  if (body === null) return
+  if (body.name !== MANAGE_SESSION_NAME) {
+    json(res, 400, { ok: false, error: 'the repair route only supports ' + MANAGE_SESSION_NAME })
+    return
+  }
+  const repair = typeof overrides.repair === 'function' ? overrides.repair : repairManageSession
+  try {
+    const result = await repair()
+    json(res, 200, {
+      ok: true,
+      ...result,
+      restart: result?.changed === true,
+      restartRequired: result?.changed === true,
+    })
+  } catch (error) {
+    const code = error !== null && typeof error === 'object' && typeof error.code === 'string' ? error.code : ''
+    const status = code === 'NOT_FOUND' ? 404 : code === 'UNSUPPORTED' ? 422 : code === 'ARGUMENT' ? 400 : 500
+    json(res, status, { ok: false, error: messageOf(error) })
+  }
 }

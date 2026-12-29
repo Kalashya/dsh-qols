@@ -58,10 +58,9 @@ function managerStub(overrides = {}) {
       calls.push({ method: 'listBundles', options })
       return [
         { name: 'billion-context', installed: true, enabled: true, version: '1.2.3', update: 'registry' },
-        { name: 'dsh-better-sidebar', installed: false, enabled: false, availability: 'missing' },
+        { name: 'dsh-better-sidebar', installed: true, enabled: true, version: '0.1.0', update: 'path' },
         { name: 'dsh-windows-mcp', installed: true, enabled: false, version: '0.2.24', update: 'registry' },
         { name: 'dsh-manage-session', installed: true, enabled: true, version: '2.1.69', update: 'registry' },
-        { name: 'dsh-ops', installed: true, enabled: true, version: '0.5.9' },
         { name: 'dshmarket', installed: true, enabled: true, version: '1.0.0', update: 'registry' },
         { name: 'ignored-plugin', installed: true, enabled: true, version: '9.9.9', update: 'registry' },
       ]
@@ -122,13 +121,13 @@ async function call(routes, path, method, payload) {
   registerRoutes(ctx)
   assert.deepEqual([...routes.keys()].sort(), Object.values(LIKED_ROUTES).sort(), 'every liked route is exact and registered')
   assert.equal(updateState().ok, true, 'a present pluginManager is healthy')
-  assert.deepEqual(LIKED_BUNDLES, ['billion-context', 'dsh-better-sidebar', 'dsh-windows-mcp', 'dsh-manage-session', 'dsh-ops', 'dshmarket'])
+  assert.deepEqual(LIKED_BUNDLES, ['billion-context', 'dsh-better-sidebar', 'dsh-windows-mcp', 'dsh-manage-session', 'dshmarket'])
 
   const status = await call(routes, LIKED_ROUTES.status, 'GET')
   assert.equal(status.status, 200)
   assert.equal(status.body.ok, true)
   assert.equal(status.body.installed['billion-context'], '1.2.3')
-  assert.equal(status.body.installed['dsh-better-sidebar'], undefined, 'not installed bundles stay absent')
+  assert.equal(status.body.installed['dsh-better-sidebar'], '0.1.0')
   assert.equal(status.body.installed['ignored-plugin'], undefined, 'non-liked bundles are filtered out')
   assert.deepEqual(status.body.activation['dsh-windows-mcp'], { state: 'disabled' })
   assert.deepEqual(status.body.activation['billion-context'], { state: 'live' })
@@ -146,10 +145,10 @@ async function call(routes, path, method, payload) {
   assert.equal(updates.body.ok, true)
   assert.deepEqual(updates.body.updates['billion-context'], { current: '1.2.3', latest: '2.0.0', updateAvailable: true })
   assert.equal(updates.body.updates['dsh-windows-mcp']?.latest, '2.0.0')
-  assert.equal(updates.body.updates['dsh-ops'], undefined, 'non-registry bundles are not checked')
+  assert.equal(updates.body.updates['dsh-better-sidebar'], undefined, 'non-registry bundles are not checked')
   assert.match(updates.body.errors.dshmarket, /network/iu)
   assert.ok(manager.calls.some((entry) => entry.method === 'listVersions' && entry.name === 'billion-context'))
-  assert.equal(manager.calls.some((entry) => entry.method === 'listVersions' && entry.name === 'dsh-ops'), false)
+  assert.equal(manager.calls.some((entry) => entry.method === 'listVersions' && entry.name === 'dsh-better-sidebar'), false)
 }
 
 /* ---- mutations go through pluginManager, not DSH Market ------------------- */
@@ -217,25 +216,25 @@ async function call(routes, path, method, payload) {
   const manager = managerStub({
     async installBundle() {
       return {
-        changed: false, application: 'failed', stage: 'install', target: 'dsh-ops',
-        error: { code: 'operation-error', diagnostic: 'pnpm failed' }, pendingBuilds: ['dsh-ops'],
+        changed: false, application: 'failed', stage: 'install', target: 'dsh-better-sidebar',
+        error: { code: 'operation-error', diagnostic: 'pnpm failed' }, pendingBuilds: ['dsh-better-sidebar'],
       }
     },
   })
   const { ctx, routes } = ctxFor(manager)
   registerRoutes(ctx)
-  const failed = await call(routes, LIKED_ROUTES.install, 'POST', { name: 'dsh-ops' })
+  const failed = await call(routes, LIKED_ROUTES.install, 'POST', { name: 'dsh-better-sidebar' })
   assert.equal(failed.status, 500)
   assert.equal(failed.body.ok, false)
   assert.match(failed.body.error, /pnpm failed/u)
-  assert.deepEqual(failed.body.pendingBuilds, ['dsh-ops'])
+  assert.deepEqual(failed.body.pendingBuilds, ['dsh-better-sidebar'])
 }
 
 {
   const manager = managerStub({ async removeBundle() { return null } })
   const { ctx, routes } = ctxFor(manager)
   registerRoutes(ctx)
-  const failed = await call(routes, LIKED_ROUTES.remove, 'POST', { name: 'dsh-ops' })
+  const failed = await call(routes, LIKED_ROUTES.remove, 'POST', { name: 'dsh-better-sidebar' })
   assert.equal(failed.status, 502)
 }
 
@@ -256,7 +255,7 @@ async function call(routes, path, method, payload) {
   registerRoutes(ctx, { updatesEnabled: false })
   assert.equal(updateState().ok, false)
   assert.match(updateState().detail, /plugin configuration/u)
-  const disabled = await call(routes, LIKED_ROUTES.install, 'POST', { name: 'dsh-ops' })
+  const disabled = await call(routes, LIKED_ROUTES.install, 'POST', { name: 'dsh-better-sidebar' })
   assert.equal(disabled.status, 403)
   assert.equal(manager.calls.length, 0)
   const readOnly = await call(routes, LIKED_ROUTES.status, 'GET')
@@ -291,7 +290,91 @@ async function call(routes, path, method, payload) {
   assert.equal(updateState().ok, true)
 }
 
+/* ---- Manage Session locale repair route ---------------------------------- */
+
+{
+  const manager = managerStub()
+  const { ctx, routes } = ctxFor(manager)
+  let repairCalls = 0
+  registerRoutes(ctx, {
+    repair: async () => {
+      repairCalls += 1
+      return {
+        plugin: 'dsh-manage-session',
+        profile: 'desktop',
+        version: '2.1.76',
+        clientPath: 'C:/profile/node_modules/dsh-manage-session/lib/client.js',
+        changed: true,
+        alreadyFixed: false,
+        restartRequired: true,
+        backupPath: 'C:/backups/manage-session.js',
+      }
+    },
+  })
+  const repaired = await call(routes, LIKED_ROUTES.repair, 'POST', { name: 'dsh-manage-session' })
+  assert.equal(repaired.status, 200)
+  assert.equal(repaired.body.ok, true)
+  assert.equal(repaired.body.changed, true)
+  assert.equal(repaired.body.restart, true)
+  assert.equal(repaired.body.restartRequired, true)
+  assert.equal(repaired.body.version, '2.1.76')
+  assert.equal(repaired.body.backupPath, 'C:/backups/manage-session.js')
+  assert.equal(repairCalls, 1)
+  assert.equal(manager.calls.length, 0, 'the local repair never calls pluginManager')
+
+  const wrong = await call(routes, LIKED_ROUTES.repair, 'POST', { name: 'dshmarket' })
+  assert.equal(wrong.status, 400)
+  assert.match(wrong.body.error, /dsh-manage-session/u)
+  assert.equal(repairCalls, 1, 'wrong names are rejected before repair runs')
+
+  const method = await call(routes, LIKED_ROUTES.repair, 'GET')
+  assert.equal(method.status, 405)
+  assert.equal(method.headers?.allow, 'POST')
+}
+
+{
+  const { ctx, routes } = ctxFor(managerStub())
+  registerRoutes(ctx, {
+    repair: async () => ({
+      plugin: 'dsh-manage-session', changed: false, alreadyFixed: true, restartRequired: false,
+    }),
+  })
+  const already = await call(routes, LIKED_ROUTES.repair, 'POST', { name: 'dsh-manage-session' })
+  assert.equal(already.status, 200)
+  assert.equal(already.body.changed, false)
+  assert.equal(already.body.alreadyFixed, true)
+  assert.equal(already.body.restart, false)
+  assert.equal(already.body.restartRequired, false)
+}
+
+for (const [code, status] of [['NOT_FOUND', 404], ['UNSUPPORTED', 422], ['ARGUMENT', 400], ['EIO', 500]]) {
+  const { ctx, routes } = ctxFor(managerStub())
+  registerRoutes(ctx, {
+    repair: async () => {
+      const error = new Error('repair failure ' + code)
+      error.code = code
+      throw error
+    },
+  })
+  const failed = await call(routes, LIKED_ROUTES.repair, 'POST', { name: 'dsh-manage-session' })
+  assert.equal(failed.status, status, code + ' maps to ' + status)
+  assert.equal(failed.body.ok, false)
+  assert.match(failed.body.error, new RegExp(code, 'u'))
+}
+
+{
+  const manager = managerStub()
+  const { ctx, routes } = ctxFor(manager)
+  let repairCalls = 0
+  registerRoutes(ctx, { updatesEnabled: false, repair: async () => { repairCalls += 1; return { changed: true } } })
+  const disabled = await call(routes, LIKED_ROUTES.repair, 'POST', { name: 'dsh-manage-session' })
+  assert.equal(disabled.status, 403)
+  assert.equal(repairCalls, 0)
+  assert.equal(manager.calls.length, 0)
+}
+
 console.log('QOLS LIKED PLUGINS TESTS PASSED')
 console.log('- status/updates and install/update/toggle/remove use pluginManager only')
 console.log('- validation, methods, failed results, missing service and config gate are covered')
+console.log('- Manage Session locale repair validation, result mapping and config gate are covered')
 console.log('- no DSH Market route or direct pnpm spawn participates')

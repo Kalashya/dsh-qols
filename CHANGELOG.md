@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-29
+
+### Added
+
+- **Manage Session language repair** — the Manage Session row in Liked plugins now exposes a
+  **Fix language** button. It calls `POST /api/dsh-qols/liked/repair` with
+  `{"name":"dsh-manage-session"}`, which runs the embedded
+  `features/liked/manage-session-fix.js` script against the active profile: the script binds the
+  active DSH locale translator in `dsh-manage-session`'s `apply()` and makes its `translate` /
+  `translate$1` helpers use it before falling back to Chinese. The repair is idempotent, keeps a
+  backup in `storages/qols/backups/manage-session/`, preserves a UTF-8 BOM and refuses unknown or
+  incompatible bundles. `npm run repair:manage-session` runs it directly (`--dry-run` is
+  supported).
+
+### Changed
+
+- **DSH Ops removed from Liked plugins** — the curated list now has five entries
+  (billion-context, Better Sidebar, Windows MCP, Manage Session, DSH Market); its catalog entries
+  and tests were removed.
+
 ## [1.2.0] - 2026-12-28
 
 ### Changed
