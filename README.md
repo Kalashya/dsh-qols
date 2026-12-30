@@ -5,7 +5,7 @@ Quality-of-life extras for [DeepSeek Harness](https://github.com/deepseek-ai):
 - **Usage** — one card for today's spend, wallet balance, the day's peak/off-peak rail, the current session cost in the sidebar footer and a per-turn cost line under every finished answer.
 - **DSH release notes** — the official DeepSeek Harness changelog in **Settings → QoLs**, compared with the installed version.
 - **Prompt Studio** — edits skills, commands, rules, agent presets and the global `AGENTS.md`.
-- **Agent selector** — the **Agent** menu in the chat composer (next to the permission control) chooses **No agent**, one of **My experts**, or a **DSH preset**.
+- **Agent selector** — the **Agent** menu in the chat composer (next to the permission control) chooses **No agent**, one of **My experts** (a personal expert injected into the current chat on every turn), or a **DSH preset** (a new chat once the current one has started).
 - **Diagnostics** — shows which features loaded and why one failed.
 - **Liked plugins** — a short, curated list of compatible third-party plugins.
 
@@ -28,7 +28,7 @@ dsh plugin --profile desktop add dsh-qols
 dsh plugin --profile desktop add github:Kalashya/dsh-qols
 
 # from a release tarball
-dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.4.0/dsh-qols-1.4.0.tgz
+dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.5.0/dsh-qols-1.5.0.tgz
 ```
 
 A registry install shows **Version information** (with **Check again** and **Update**) on the
@@ -102,19 +102,24 @@ to the next session and the agent roster refreshes live.
 
 The **Agents** tab treats every saved definition as your own expert: start from one of six focused
 templates (architect, DevOps, QA, code reviewer, security, tech writer) or from scratch, then adjust
-its instructions and capabilities. Each expert is registered as a DSH agent preset, so a new chat's
-agent selector offers it alongside built-in presets; DSH locks the preset once the first message is
-sent. A definition that DSH fails to activate stays listed under **My experts** as `failed to load`
-with the error, so it can be fixed or deleted instead of disappearing from the studio.
+its instructions and capabilities. Each expert is stored as managed data and offered in the chat
+composer's **My experts** group; selecting it attaches a personal expert to the current chat, whose
+instructions are injected into the system prompt on every turn without starting a new chat or
+changing the active chat mode and tools. The same managed expert is registered as a DSH agent preset
+for new chats using the standard preset picker. A definition that DSH fails to activate stays listed
+under **My experts** as `failed to load` with the error, so it can be fixed or deleted instead of
+disappearing from the studio.
 Each capability mounts its tool plugin with the required configuration for the current DSH tool
 schemas, including the glob sampling policy (`sampleOverCapGlobResults`) and todo concurrency
 choice (`allowParallelInProgress`).
 
 In the chat composer, the **Agent** menu sits beside the permission control and follows the same
 dropdown style. It lists **No agent** (the default DSH mode without a custom expert), **My experts**
-and **DSH presets**. On a blank chat the choice applies in place until the first message; once the
-chat has started, choosing another agent opens a new chat with that preset. Experts that failed to
-load stay visible but disabled with their error.
+and **DSH presets**. Choosing a **My experts** entry attaches that personal expert to the current
+chat on every turn — no new chat is opened and the chat mode/tools stay unchanged; **No agent**
+removes it. **DSH presets** keep the built-in behavior: on a blank chat the choice applies in place
+until the first message; once the chat has started, choosing another preset opens a new chat with
+that preset. Experts that failed to load stay visible but disabled with their error.
 
 
 
@@ -178,6 +183,7 @@ profile is managed outside DSH.
 | Usage ledger | `storages/qols/usage/ledger.jsonl` |
 | Studio commands | `storages/qols/studio/commands.json` |
 | Studio managed agents | `storages/qols/studio/agents.json` |
+| Personal expert per chat | `storages/qols/studio/session-experts.json` |
 | Studio rules cache | `storages/qols/studio/rules-cache.json` (one entry per enabled rule section plus the merged preview) |
 | DSH release notes cache | `storages/qols/releases/cache.json` |
 | Manage Session repair backups | `storages/qols/backups/manage-session/` |
@@ -274,11 +280,13 @@ QoLs — небольшие удобства для DeepSeek Harness: расхо
   правила, пресеты и глобальный `AGENTS.md`. Каждое включённое правило — отдельная живая секция
   промпта без ограничения размера; правки, переключение и удаление применяются к следующему шагу
   модели без перезапуска. Вкладка **Агенты** собирает своих экспертов из шести шаблонов
-  (архитектор, DevOps, QA, ревьюер, безопасность, техписатель) или с нуля; они регистрируются как
-  пресеты DSH и выбираются в меню **Агент** в композере чата (рядом с Full access): «Без агента»,
-  «Мои эксперты», «Пресеты DSH»; на пустом чате выбор применяется сразу до первого сообщения, а в
-  начатом — открывает новый чат с выбранным пресетом. Не загрузившийся эксперт остаётся
-  в списке с ошибкой, чтобы его можно было исправить или удалить.
+  (архитектор, DevOps, QA, ревьюер, безопасность, техписатель) или с нуля и выбираются в меню
+  **Агент** в композере чата (рядом с Full access): «Без агента», «Мои эксперты», «Пресеты DSH».
+  «Мои эксперты» прикрепляют личного эксперта к текущему чату на каждом ходе без нового чата и без
+  смены режима/инструментов; «Без агента» снимает его. «Пресеты DSH» работают как встроенные: на
+  пустом чате выбор применяется сразу до первого сообщения, а в начатом открывает новый чат с
+  выбранным пресетом. Не загрузившийся эксперт остаётся в списке с ошибкой, чтобы его можно было
+  исправить или удалить.
 - **Диагностика** — внизу **Настройки → QoLs**: статус каждой фичи и текст ошибки.
 - **Liked plugins** — короткий список совместимых сторонних плагинов (billion-context, Better
   Sidebar, Windows MCP, Manage Session, DSH Market); каждая строка самодостаточна:

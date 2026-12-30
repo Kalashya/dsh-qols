@@ -34,6 +34,7 @@ window.__ModuleLoader__.load({
     const STUDIO_COMMANDS_ROUTE = '/api/dsh-qols/studio/commands'
     const STUDIO_RULES_ROUTE = '/api/dsh-qols/studio/rules'
     const STUDIO_AGENTS_ROUTE = '/api/dsh-qols/studio/agents'
+    const STUDIO_EXPERT_ROUTE = '/api/dsh-qols/studio/expert'
     const STUDIO_INSTRUCTION_ROUTE = '/api/dsh-qols/studio/instruction'
     const RELEASES_NOTES_ROUTE = '/api/dsh-qols/releases/notes'
     const RELEASES_SOURCE_URL = 'https://github.com/deepseek-ai/deepseek-harness/releases'
@@ -283,8 +284,10 @@ window.__ModuleLoader__.load({
         agentPickerEmpty: 'No agents available',
         agentPickerLoadFailed: 'Could not load agents',
         agentPickerSelectFailed: 'Could not change the agent',
-        agentPickerLockedNote: 'This chat has already started. Choosing another agent opens a new chat with it.',
-        agentPickerFreshNote: 'Applies to this chat until the first message.',
+        agentPickerLockedNote: 'Personal experts apply in this chat on every turn. Built-in DSH presets open a new chat once this chat has started.',
+        agentPickerFreshNote: 'Built-in DSH preset selection for this chat before its first message.',
+        agentPickerExpertNote: 'Applies in this chat on every turn without opening a new chat.',
+        agentPickerNoneClearHint: 'Remove the personal expert from this chat',
         agentPickerFailedBadge: 'failed to load',
         agentPickerDefaultBadge: 'default',
         agentPickerPresetStandard: 'Standard mode',
@@ -538,8 +541,10 @@ window.__ModuleLoader__.load({
         agentPickerEmpty: 'Нет доступных агентов',
         agentPickerLoadFailed: 'Не удалось загрузить агентов',
         agentPickerSelectFailed: 'Не удалось сменить агента',
-        agentPickerLockedNote: 'Чат уже начат. Выбор другого агента откроет новый чат с ним.',
-        agentPickerFreshNote: 'Действует в этом чате до первого сообщения.',
+        agentPickerLockedNote: 'Личные эксперты действуют в этом чате на каждом ходе. Встроенные пресеты DSH откроют новый чат, если этот чат уже начат.',
+        agentPickerFreshNote: 'Выбор встроенного пресета DSH для этого чата до первого сообщения.',
+        agentPickerExpertNote: 'Действует в этом чате на каждом ходе, новый чат не открывается.',
+        agentPickerNoneClearHint: 'Убрать личного эксперта из этого чата',
         agentPickerFailedBadge: 'ошибка загрузки',
         agentPickerDefaultBadge: 'по умолчанию',
         agentPickerPresetStandard: 'Стандартный режим',
@@ -874,6 +879,7 @@ window.__ModuleLoader__.load({
       ".qols-agent-menu-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}",
       ".qols-agent-menu-name{display:flex;align-items:center;gap:6px;min-width:0;font-weight:500;overflow-wrap:anywhere}",
       ".qols-agent-menu-hint{font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
+      ".qols-agent-menu-sublabel{margin:0 8px 3px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
       ".qols-agent-menu-check{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-brand-primary)}",
       ".qols-agent-menu-badge{flex:none;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);color:var(--dsw-alias-state-error-primary);font-size:10px;line-height:14px;font-weight:500}",
       ".qols-agent-menu-note{margin:4px 4px 2px;padding:7px 8px;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}",
@@ -1342,8 +1348,10 @@ window.__ModuleLoader__.load({
      * Composer agent selector. The built-in DSH chip hides once a chat has
      * started, so QoLs offers its own menu in the composer row: the default
      * "No agent" mode (DSH default preset), the user's custom experts and the
-     * remaining DSH presets. Choosing on a started chat opens a new chat with
-     * the chosen preset, matching the registry's lock after the first message.
+     * remaining DSH presets. A personal expert is attached to the current
+     * session and injected on every turn without opening a new chat; built-in
+     * DSH presets keep the registry lock rule and open a new chat on a started
+     * chat.
      */
     function QolsAgentPicker(props) {
       const sessionId = props !== null && typeof props === 'object' && typeof props.sessionId === 'string' ? props.sessionId : ''
@@ -1450,6 +1458,13 @@ window.__ModuleLoader__.load({
       const defaultBroken = defaultRow !== undefined && defaultRow.broken !== undefined && defaultRow.broken !== null && defaultRow.broken !== false ? String(defaultRow.broken || t('agentPickerFailedBadge')) : ''
       const managedIds = new Set(managed.map((agent) => agent.id))
       const currentId = sessionPreset !== '' ? sessionPreset : defaultId
+      const activeExpert = payload !== null && payload.sessionExpert !== null && typeof payload.sessionExpert === 'object' && typeof payload.sessionExpert.id === 'string' && payload.sessionExpert.id !== ''
+        ? payload.sessionExpert
+        : null
+      const activeExpertId = activeExpert !== null ? activeExpert.id : ''
+      const activeExpertName = activeExpert !== null
+        ? (typeof activeExpert.name === 'string' && activeExpert.name !== '' ? activeExpert.name : activeExpert.id)
+        : ''
       const locked = isKnownSession && (sessionBlank !== true || sessionSelectable !== true)
       const needsNewChat = locked || isKnownSession !== true
 
@@ -1502,16 +1517,16 @@ window.__ModuleLoader__.load({
       }
 
       function noneRow() {
-        const disabled = defaultId === '' || defaultBroken !== ''
+        const disabled = activeExpert === null && (defaultId === '' || defaultBroken !== '')
         return {
           key: 'none',
           kind: 'none',
           id: defaultId,
           label: t('agentPickerNone'),
-          hint: defaultBroken !== '' ? defaultBroken : t('agentPickerNoneHint'),
+          hint: activeExpert !== null ? t('agentPickerNoneClearHint') : (defaultBroken !== '' ? defaultBroken : t('agentPickerNoneHint')),
           disabled,
           badge: '',
-          error: defaultBroken,
+          error: activeExpert !== null ? '' : defaultBroken,
           icon: 'none',
         }
       }
@@ -1520,12 +1535,45 @@ window.__ModuleLoader__.load({
       const anchorName = '--qols-agent-' + (safeSession !== '' ? safeSession : 'local')
 
       async function choose(option) {
-        if (busy === true || option.disabled === true || option.id === '') return
+        if (busy === true || option.disabled === true) return
+        const clearExpert = option.kind === 'none' && activeExpert !== null
+        if (option.id === '' && clearExpert !== true) return
         setOpen(false)
         setError('')
-        if (isKnownSession === true && option.id === currentId) return
+        if (option.kind === 'managed' && activeExpertId === option.id) return
+        if (activeExpert === null && option.kind !== 'managed' && isKnownSession === true && option.id === currentId) return
         setBusy(true)
         try {
+          if (option.kind === 'managed') {
+            if (props === null || typeof props !== 'object' || typeof props.setExpert !== 'function') throw new Error(t('agentPickerSelectFailed'))
+            const result = await props.setExpert(option.id)
+            if (result === null || typeof result !== 'object' || result.ok !== true) {
+              throw new Error(result !== null && typeof result === 'object' && typeof result.error === 'string' && result.error !== '' ? result.error : t('agentPickerSelectFailed'))
+            }
+            const expert = result.expert !== null && typeof result.expert === 'object' && typeof result.expert.id === 'string'
+              ? result.expert
+              : { id: option.id, name: option.label, description: '' }
+            setData((current) => current !== null && typeof current === 'object' ? { ...current, sessionExpert: expert } : current)
+            return
+          }
+          if (clearExpert === true) {
+            if (props === null || typeof props !== 'object' || typeof props.setExpert !== 'function') throw new Error(t('agentPickerSelectFailed'))
+            const result = await props.setExpert(null)
+            if (result === null || typeof result !== 'object' || result.ok !== true) {
+              throw new Error(result !== null && typeof result === 'object' && typeof result.error === 'string' && result.error !== '' ? result.error : t('agentPickerSelectFailed'))
+            }
+            setData((current) => current !== null && typeof current === 'object' ? { ...current, sessionExpert: null } : current)
+            return
+          }
+          if (option.kind === 'preset' && activeExpert !== null && needsNewChat !== true) {
+            if (props === null || typeof props !== 'object' || typeof props.setExpert !== 'function') throw new Error(t('agentPickerSelectFailed'))
+            const cleared = await props.setExpert(null)
+            if (cleared === null || typeof cleared !== 'object' || cleared.ok !== true) {
+              throw new Error(cleared !== null && typeof cleared === 'object' && typeof cleared.error === 'string' && cleared.error !== '' ? cleared.error : t('agentPickerSelectFailed'))
+            }
+            setData((current) => current !== null && typeof current === 'object' ? { ...current, sessionExpert: null } : current)
+            if (option.id === currentId) return
+          }
           if (needsNewChat === true) {
             if (props === null || typeof props !== 'object' || typeof props.startWith !== 'function') throw new Error(t('agentPickerSelectFailed'))
             const result = await props.startWith(option.id)
@@ -1543,7 +1591,11 @@ window.__ModuleLoader__.load({
       }
 
       function menuItem(option) {
-        const selected = option.id !== '' && option.id === currentId
+        let selected = false
+        if (option.kind === 'managed') selected = activeExpertId !== '' && option.id === activeExpertId
+        else if (option.kind === 'none') selected = activeExpert === null && (option.id === '' ? currentId === '' : option.id === currentId)
+        else if (option.kind === 'preset') selected = activeExpert === null && option.id !== '' && option.id === currentId
+        else selected = option.id !== '' && option.id === currentId
         return h('button', {
           key: option.key,
           type: 'button',
@@ -1600,6 +1652,7 @@ window.__ModuleLoader__.load({
         children.push(menuItem(noneRow()))
         if (experts.length > 0) {
           children.push(h('div', { key: 'experts-title', className: 'qols-agent-menu-title', role: 'presentation' }, t('agentPickerMyExperts')))
+          children.push(h('div', { key: 'experts-note', className: 'qols-agent-menu-sublabel' }, t('agentPickerExpertNote')))
           for (const option of experts) children.push(menuItem(option))
         }
         if (dshPresets.length > 0) {
@@ -1609,7 +1662,7 @@ window.__ModuleLoader__.load({
         if (defaultDisabled(noneRow()) && experts.length === 0 && dshPresets.length === 0) {
           children.push(h('div', { key: 'empty', className: 'qols-agent-menu-note' }, t('agentPickerEmpty')))
         }
-        const note = locked ? t('agentPickerLockedNote') : (isKnownSession ? t('agentPickerFreshNote') : '')
+        const note = locked ? t('agentPickerLockedNote') : (activeExpert !== null ? t('agentPickerExpertNote') : (isKnownSession ? t('agentPickerFreshNote') : ''))
         if (note !== '') children.push(h('div', { key: 'note', className: 'qols-agent-menu-note' }, note))
         return children
       }
@@ -1618,7 +1671,7 @@ window.__ModuleLoader__.load({
         return row.disabled === true
       }
 
-      const label = selectionLabel(currentId)
+      const label = activeExpertName !== '' ? activeExpertName : selectionLabel(currentId)
       return h('div', { ref: rootRef, className: 'qols-agent-picker' },
         error !== '' && open !== true ? h('span', { className: 'qols-agent-error', role: 'status', title: error }, error) : null,
         h('button', {
@@ -4278,8 +4331,10 @@ window.__ModuleLoader__.load({
       // Agent selector for the chat composer. The built-in DSH preset chip hides
       // once a chat has started, so QoLs keeps its own menu visible: "No agent"
       // selects the default DSH preset, custom experts and DSH presets follow.
-      // A started chat cannot switch presets in place, so choosing there opens
-      // a new chat with the chosen preset (clearPreviousDraft stays false).
+      // A personal expert is saved against the current session and injected on
+      // every turn without a new chat. A started chat cannot switch built-in
+      // DSH presets in place, so those (and the default mode) still open a new
+      // chat with the chosen preset (clearPreviousDraft stays false).
       try {
         ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
           name: 'conversation.input.left',
@@ -4312,6 +4367,23 @@ window.__ModuleLoader__.load({
                 }
                 await workspace.startSession(undefined, { agentPreset: id, clearPreviousDraft: false })
                 return { ok: true }
+              } catch (failure) {
+                const message = failure !== null && typeof failure === 'object' && typeof failure.message === 'string' && failure.message !== '' ? failure.message : t('agentPickerSelectFailed')
+                return { ok: false, error: message }
+              }
+            },
+            setExpert: async (id) => {
+              try {
+                if (sessionId === '') return { ok: false, error: t('agentPickerSelectFailed') }
+                const payload = await postJson(STUDIO_EXPERT_ROUTE, {
+                  sessionId,
+                  agentId: typeof id === 'string' && id !== '' ? id : null,
+                })
+                if (payload !== null && typeof payload === 'object' && payload.ok === true) {
+                  return { ok: true, expert: payload.expert !== undefined ? payload.expert : null }
+                }
+                const message = payload !== null && typeof payload === 'object' && typeof payload.error === 'string' && payload.error !== '' ? payload.error : t('agentPickerSelectFailed')
+                return { ok: false, error: message }
               } catch (failure) {
                 const message = failure !== null && typeof failure === 'object' && typeof failure.message === 'string' && failure.message !== '' ? failure.message : t('agentPickerSelectFailed')
                 return { ok: false, error: message }

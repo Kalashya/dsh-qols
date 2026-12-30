@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-30
+
+### Added
+
+- **Personal experts in the current chat** — choosing a **My experts** entry in the composer
+  **Agent** menu now attaches it to the current chat as a personal expert (`POST /api/dsh-qols/studio/expert`,
+  `GET /api/dsh-qols/studio/expert?session=`), stored in `storages/qols/studio/session-experts.json`
+  and injected through the required `qols:expert` system-prompt context (order 230) on every turn
+  without opening a new chat or changing the chat mode/tools. **No agent** removes the expert;
+  built-in **DSH presets** keep the new-chat rule once a chat has started. Deleting an expert clears
+  its session bindings.
+
 ## [1.4.0] - 2026-12-30
 
 ### Fixed

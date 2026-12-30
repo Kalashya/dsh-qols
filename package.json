@@ -1,6 +1,6 @@
 {
   "name": "dsh-qols",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Quality-of-life extras for DeepSeek Harness: usage and session cost in one card, DSH release notes, and Prompt Studio for skills, commands, rules, agent presets and the global AGENTS.md.",
   "icon": "./icon.svg",
   "type": "module",

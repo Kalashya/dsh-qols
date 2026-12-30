@@ -9,12 +9,17 @@
  *   state, `POST` creates or updates one, `DELETE` removes one;
  * - `/studio/rules` — `GET` lists rule files plus the exact prompt text they
  *   produce, `POST` creates or updates one, `DELETE` removes one;
- * - `/studio/agents` — `GET` lists the agent presets DSH composed plus the
- *   studio-managed agents and the capability catalog (and, with `?preset=<id>`,
- *   one preset's YAML composition), `POST` creates or updates a managed agent
- *   and registers it live via `agentPresets.register`, `DELETE` removes one.
- *   Definitions live in the plugin's own storage; the profile is never written;
- * - `/studio/instruction` — `GET` reads the global `AGENTS.md` at the DSH home,
+* - `/studio/agents` — `GET` lists the agent presets DSH composed plus the
+*   studio-managed agents and the capability catalog (and, with `?preset=<id>`,
+*   one preset's YAML composition), `POST` creates or updates a managed agent
+*   and registers it live via `agentPresets.register`, `DELETE` removes one.
+*   Definitions live in the plugin's own storage; the profile is never written;
+ * - `/studio/expert` — `GET`/`POST` read or set the personal expert attached to
+ *   one session (`{ sessionId, agentId }`; `agentId: null` clears it). A binding
+ *   makes that personal expert's instructions apply in the current chat on
+ *   every turn through a dynamic `systemPrompt.context`, without opening a new
+ *   chat or changing the session's DSH preset;
+* - `/studio/instruction` — `GET` reads the global `AGENTS.md` at the DSH home,
  *   `POST` replaces it. That file is the one every session loads first, so it is
  *   edited in place rather than copied.
  *
@@ -40,6 +45,7 @@ import { CommandStore } from './commands.js'
 import { createCommandRuntime } from './command-runtime.js'
 import { agentsSnapshot, presetDocument } from './agents.js'
 import { AGENT_TEMPLATES, UserAgentRuntime, UserAgentStore, capabilityCatalog, invalidAgent, normalizeAgent } from './user-agents.js'
+import { SessionExpertStore, createExpertContext, normalizeSessionId, resolveSessionExpert } from './session-experts.js'
 import {
   RULES_ORDER,
   RULES_SECTION,
@@ -57,8 +63,10 @@ const SKILLS_ROUTE = '/api/dsh-qols/studio/skills'
 const COMMANDS_ROUTE = '/api/dsh-qols/studio/commands'
 const RULES_ROUTE = '/api/dsh-qols/studio/rules'
 const AGENTS_ROUTE = '/api/dsh-qols/studio/agents'
+const EXPERT_ROUTE = '/api/dsh-qols/studio/expert'
 const INSTRUCTION_ROUTE = '/api/dsh-qols/studio/instruction'
 const METHODS = 'GET, POST, DELETE'
+const EXPERT_METHODS = 'GET, POST'
 const INSTRUCTION_METHODS = 'GET, POST'
 const SHORT = 2000
 
@@ -357,7 +365,7 @@ function rulesHandler(mount) {
 }
 
 /** Agent presets: what DSH composed, plus live studio-managed agents. */
-function agentsHandler(ctx, agentStore, agentRuntime) {
+function agentsHandler(ctx, agentStore, agentRuntime, sessionStore) {
   const getRegistry = () => {
     try {
       return typeof ctx.get === 'function' ? ctx.get('agentPresets') ?? null : null
@@ -380,9 +388,14 @@ function agentsHandler(ctx, agentStore, agentRuntime) {
       }
       const snapshot = await agentsSnapshot({ getRegistry, version })
       const managed = agentStore.read().map((agent) => ({ ...agent, registration: agentRuntime.status(agent.id) }))
+      const session = query(req, 'session')
+      const sessionExpert = typeof session === 'string' && session !== ''
+        ? resolveSessionExpert(sessionStore, agentStore, session)
+        : null
       json(res, 200, {
         ...snapshot,
         managed,
+        sessionExpert,
         catalog: capabilityCatalog(),
         templates: AGENT_TEMPLATES.map((template) => ({ ...template, caps: [...template.caps] })),
       })
@@ -415,6 +428,11 @@ function agentsHandler(ctx, agentStore, agentRuntime) {
       }
       await agentRuntime.remove(cleanId)
       const removed = agentStore.delete(cleanId)
+      try {
+        sessionStore.clearAgent(cleanId)
+      } catch (error) {
+        log(`[qols] studio expert bindings cleanup failed: ${messageOf(error)}`)
+      }
       json(res, 200, { ok: true, deleted: { id: removed.id } })
       return
     }
@@ -424,6 +442,44 @@ function agentsHandler(ctx, agentStore, agentRuntime) {
 }
 
 /** The global instruction file: read on every request, written atomically. */
+/** Personal expert of one session: stored, never a new DSH preset or chat. */
+function expertHandler(agentStore, sessionStore) {
+  return (req, res) => handle(req, res, async () => {
+    if (req.method === 'GET') {
+      const sessionId = normalizeSessionId(query(req, 'session'))
+      json(res, 200, { ok: true, sessionId, expert: resolveSessionExpert(sessionStore, agentStore, sessionId) })
+      return
+    }
+    if (req.method === 'POST') {
+      const body = await readJsonBody(req)
+      const sessionId = normalizeSessionId(body.sessionId)
+      const agentId = body.agentId
+      if (agentId === null || agentId === undefined || agentId === '') {
+        sessionStore.clear(sessionId)
+        json(res, 200, { ok: true, sessionId, expert: null, cleared: true })
+        return
+      }
+      if (typeof agentId !== 'string') {
+        const error = new Error('agentId must be a personal expert id or null')
+        error.code = 'INVALID'
+        throw error
+      }
+      const id = agentId.trim()
+      const agent = agentStore.get(id)
+      if (agent === null) {
+        const error = new Error(`personal expert not found: ${id}`)
+        error.code = 'NOT_FOUND'
+        throw error
+      }
+      sessionStore.set(sessionId, agent.id)
+      json(res, 200, { ok: true, sessionId, expert: { id: agent.id, name: agent.name, description: agent.description } })
+      return
+    }
+    res.writeHead(405, { allow: EXPERT_METHODS })
+    res.end()
+  })
+}
+
 function instructionHandler(req, res) {
   return handle(req, res, async () => {
     if (req.method === 'GET') {
@@ -462,6 +518,7 @@ export const feature = {
       log(`[qols] studio commands not wired: ${messageOf(error)}`)
     }
     const agentStore = new UserAgentStore({ dir: commandsDir(), log })
+    const sessionStore = new SessionExpertStore({ dir: commandsDir(), log })
     const agentRuntime = new UserAgentRuntime({
       store: agentStore,
       getRegistry: () => {
@@ -520,10 +577,20 @@ export const feature = {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: AGENTS_ROUTE,
-        handler: agentsHandler(ctx, agentStore, agentRuntime),
+        handler: agentsHandler(ctx, agentStore, agentRuntime, sessionStore),
       }), 'qols: studio agents')
     } catch (error) {
       log(`[qols] could not register ${AGENTS_ROUTE}: ${messageOf(error)}`)
+      throw error
+    }
+    try {
+      ctx.effect(() => ctx.webServer.register({
+        kind: 'exact',
+        path: EXPERT_ROUTE,
+        handler: expertHandler(agentStore, sessionStore),
+      }), 'qols: studio expert')
+    } catch (error) {
+      log(`[qols] could not register ${EXPERT_ROUTE}: ${messageOf(error)}`)
       throw error
     }
     try {
@@ -539,14 +606,32 @@ export const feature = {
     rulesMount.sync()
     try {
       ctx.inject(['systemPrompt'], (scope) => {
-        scope.effect(() => rulesMount.attach(scope.systemPrompt), 'qols: studio rules sections')
+        scope.effect(() => {
+          const detachRules = rulesMount.attach(scope.systemPrompt)
+          let detachExpert = null
+          if (typeof scope.systemPrompt.context === 'function') {
+            try {
+              detachExpert = scope.systemPrompt.context(createExpertContext({ store: sessionStore, agentStore, log }))
+            } catch (error) {
+              log(`[qols] studio expert context not registered: ${messageOf(error)}`)
+            }
+          }
+          return () => {
+            try {
+              if (typeof detachExpert === 'function') detachExpert()
+            } catch (error) {
+              log(`[qols] studio expert context dispose failed: ${messageOf(error)}`)
+            }
+            detachRules()
+          }
+        }, 'qols: studio prompt context')
       })
       const mounted = rulesMount.status()
       if (mounted.sections.length > 0) {
         log(`[qols] studio rules: ${mounted.mountedCount}/${mounted.sections.length} section(s), ${mounted.mountedBytes} bytes in the system prompt`)
       }
     } catch (error) {
-      log(`[qols] studio rules not mounted: ${messageOf(error)}`)
+      log(`[qols] studio prompt contributions not mounted: ${messageOf(error)}`)
     }
   },
 }

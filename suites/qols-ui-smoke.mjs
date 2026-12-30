@@ -61,6 +61,7 @@ globalThis.dshDesktop = undefined
 
 const marketCalls = []
 const releaseCalls = []
+const expertCalls = []
 const marketStatus = {
   installed: { 'billion-context': '0.1.213', 'dsh-windows-mcp': '0.2.24', 'dsh-manage-session': '2.1.69', dshmarket: '1.66.45' },
   activation: { 'billion-context': { state: 'live' }, 'dsh-windows-mcp': { state: 'live' }, 'dsh-manage-session': { state: 'live' }, dshmarket: { state: 'live' } },
@@ -85,6 +86,20 @@ globalThis.fetch = async (path, options = {}) => {
   if (url.includes('/api/dsh-qols/liked/install') || url.includes('/api/dsh-qols/liked/update') || url.includes('/api/dsh-qols/liked/toggle') || url.includes('/api/dsh-qols/liked/remove') || url.includes('/api/dsh-qols/liked/repair')) {
     marketCalls.push({ url, body: options.body === undefined ? '' : String(options.body) })
     return { ok: true, status: 200, json: async () => ({ ok: true, changed: true, application: 'restart-required', restart: true }) }
+  }
+  if (url.includes('/api/dsh-qols/studio/expert')) {
+    const body = JSON.parse(String(options.body ?? '{}'))
+    expertCalls.push({ url, body })
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        sessionId: body.sessionId,
+        expert: body.agentId ? { id: body.agentId, name: 'Custom Reviewer', description: 'Reviews my diffs' } : null,
+        cleared: !body.agentId,
+      }),
+    }
   }
   throw new Error(`network disabled in smoke test: ${url}`)
 }
@@ -939,6 +954,18 @@ const lastStarted = startedSessions.at(-1)
 if (lastStarted === undefined || lastStarted.workspaceId !== undefined || lastStarted.options?.agentPreset !== 'architect' || lastStarted.options?.clearPreviousDraft !== false) {
   throw new Error('picker must start a new chat with the chosen preset without clearing the draft: ' + JSON.stringify(lastStarted))
 }
+const remoteBeforeExpert = remoteSelectCalls.length
+const startedBeforeExpert = startedSessions.length
+const pickerExpert = await pickerFace.setExpert('custom-reviewer')
+if (pickerExpert.ok !== true || pickerExpert.expert?.id !== 'custom-reviewer') throw new Error('picker setExpert must select a personal expert in the current chat: ' + JSON.stringify(pickerExpert))
+const expertSelection = expertCalls.at(-1)
+if (expertSelection?.body?.sessionId !== 'session-blank' || expertSelection?.body?.agentId !== 'custom-reviewer') {
+  throw new Error('picker setExpert must post the session and expert id: ' + JSON.stringify(expertSelection))
+}
+const pickerExpertCleared = await pickerFace.setExpert(null)
+if (pickerExpertCleared.ok !== true || pickerExpertCleared.expert !== null) throw new Error('picker setExpert(null) must clear the personal expert: ' + JSON.stringify(pickerExpertCleared))
+if (expertCalls.at(-1)?.body?.agentId !== null) throw new Error('clearing a personal expert must send agentId=null: ' + JSON.stringify(expertCalls.at(-1)))
+if (remoteSelectCalls.length !== remoteBeforeExpert || startedSessions.length !== startedBeforeExpert) throw new Error('personal expert selection must never call remote select or start a new chat')
 
 const pickerPayload = {
   ok: true,
@@ -964,6 +991,7 @@ function pickerProps(sessionId, projectionValues, extra = {}) {
     useSessions: (selector) => selector({ byId: { [sessionId]: { projectionValues } } }),
     select: async () => ({ ok: true }),
     startWith: async () => ({ ok: true }),
+    setExpert: async (id) => ({ ok: true, expert: id ? { id, name: 'Custom Reviewer', description: 'Reviews my diffs' } : null }),
     ...extra,
   }
 }
@@ -994,7 +1022,7 @@ for (const expected of [
   'No agent', 'Default DSH mode, no custom expert', 'My experts', 'DSH presets',
   'Custom Reviewer', 'Reviews my diffs', 'Fragile expert', 'failed to load', 'missing plugin',
   'Standard mode', 'Architect', 'broken-one', 'plugin xyz is not installed',
-  'Applies to this chat until the first message.',
+  'Applies in this chat on every turn without opening a new chat.',
 ]) {
   if (!freshText.includes(expected)) throw new Error(`agent picker misses "${expected}": ${freshText.slice(0, 600)}`)
 }
@@ -1023,7 +1051,7 @@ walk(freshTree, (node) => { if (node.props?.role === 'menu') freshMenu = node })
 if (freshMenu === null || freshMenu.props['aria-label'] !== 'Agent') throw new Error('agent menu must be labelled Agent')
 if (freshMenu.props.style?.positionAnchor !== '--qols-agent-session-blank') throw new Error('agent menu must anchor to its trigger instead of manual coordinates: ' + JSON.stringify(freshMenu.props.style))
 const freshNote = collectText(freshMenu, []).join(' ')
-if (!freshNote.includes('Applies to this chat until the first message.')) throw new Error('blank session must explain that the choice applies before the first message')
+if (!freshNote.includes('Built-in DSH preset selection for this chat before its first message.')) throw new Error('blank session must explain that a built-in preset choice applies before the first message')
 
 // Blank/selectable chat: choosing "No agent" selects the DSH default preset in place.
 const blankSelects = []
@@ -1039,28 +1067,89 @@ await flushMicrotasks()
 if (blankSelects.length !== 1 || blankSelects[0] !== 'ptc') throw new Error('No agent on a blank chat must call remote select with the default preset: ' + JSON.stringify(blankSelects))
 if (blankStarts.length !== 0) throw new Error('No agent on a blank chat must not start a new chat')
 
-// Started chat: the trigger shows the current preset and choosing opens a new chat
-// with the selected preset (the host locks presets after the first message).
+// Started chat: personal experts apply in this chat on every turn; only built-in
+// DSH presets open a new chat because the host locks presets after the first message.
 const lockedStarts = []
 const lockedSelects = []
+const lockedExperts = []
 const lockedProps = pickerProps('session-started', { agentPreset: 'architect', sessionListMetadata: { blank: false }, agentPresetSelectable: false }, {
   select: async (id) => { lockedSelects.push(id); return { ok: true } },
   startWith: async (id) => { lockedStarts.push(id); return { ok: true } },
+  setExpert: async (id) => { lockedExperts.push(id); return { ok: true, expert: id ? { id, name: 'Custom Reviewer', description: 'Reviews my diffs' } : null } },
 })
 const lockedTree = pickerTree(pickerPayload, true, lockedProps)
 const lockedTrigger = pickerTrigger(lockedTree)
 if (lockedTrigger.props['aria-label'] !== 'Agent: Architect') throw new Error('started chat trigger must show the current preset: ' + lockedTrigger.props['aria-label'])
 const lockedMenu = collectText(lockedTree, []).join(' ')
-if (!lockedMenu.includes('This chat has already started. Choosing another agent opens a new chat with it.')) throw new Error('started chat must explain that choosing opens a new chat')
+if (!lockedMenu.includes('Personal experts apply in this chat on every turn. Built-in DSH presets open a new chat once this chat has started.')) throw new Error('started chat must explain that personal experts apply in this chat and built-in presets open a new chat')
 const lockedManaged = pickerItems(lockedTree).find((node) => node.props['data-agent-value'] === 'custom-reviewer')
 lockedManaged.props.onClick()
 await flushMicrotasks()
-if (lockedStarts.length !== 1 || lockedStarts[0] !== 'custom-reviewer') throw new Error('started chat must open a new chat with the chosen expert: ' + JSON.stringify(lockedStarts))
-if (lockedSelects.length !== 0) throw new Error('started chat must not call remote select')
+if (lockedExperts.length !== 1 || lockedExperts[0] !== 'custom-reviewer') throw new Error('started chat must attach the personal expert to the current chat: ' + JSON.stringify(lockedExperts))
+if (lockedStarts.length !== 0 || lockedSelects.length !== 0) throw new Error('attaching a personal expert must not start a new chat or select a DSH preset')
 const lockedNone = pickerItems(lockedTree).find((node) => node.props['data-agent-value'] === 'ptc')
 lockedNone.props.onClick()
 await flushMicrotasks()
-if (lockedStarts.length !== 2 || lockedStarts[1] !== 'ptc') throw new Error('No agent on a started chat must open a new chat under the default preset: ' + JSON.stringify(lockedStarts))
+if (lockedStarts.length !== 1 || lockedStarts[0] !== 'ptc') throw new Error('built-in preset on a started chat must open a new chat under that preset: ' + JSON.stringify(lockedStarts))
+if (lockedExperts.length !== 1) throw new Error('choosing a built-in preset when no personal expert is active must not call setExpert')
+
+// Active personal expert on a started chat: it is shown in the trigger, marked as
+// selected, can be replaced/removed in place, and built-in presets still open a new chat.
+const activePayload = JSON.parse(JSON.stringify(pickerPayload))
+activePayload.managed.push({ id: 'other-expert', name: 'Other Expert', description: 'Second expert', registration: { state: 'registered', error: null } })
+activePayload.sessionExpert = { id: 'custom-reviewer', name: 'Custom Reviewer', description: 'Reviews my diffs' }
+const activeStarts = []
+const activeSelects = []
+const activeExperts = []
+const activeProps = pickerProps('session-started', { agentPreset: 'architect', sessionListMetadata: { blank: false }, agentPresetSelectable: false }, {
+  select: async (id) => { activeSelects.push(id); return { ok: true } },
+  startWith: async (id) => { activeStarts.push(id); return { ok: true } },
+  setExpert: async (id) => { activeExperts.push(id); return { ok: true, expert: id ? { id, name: id === 'other-expert' ? 'Other Expert' : 'Custom Reviewer', description: 'Reviews my diffs' } : null } },
+})
+const activeTree = pickerTree(activePayload, true, activeProps)
+const activeTrigger = pickerTrigger(activeTree)
+if (activeTrigger.props['aria-label'] !== 'Agent: Custom Reviewer') throw new Error('active personal expert must show in the trigger: ' + activeTrigger.props['aria-label'])
+const activeText = collectText(activeTree, []).join(' ')
+if (!activeText.includes('Applies in this chat on every turn without opening a new chat.')) throw new Error('active expert must show the per-turn note')
+if (!activeText.includes('Remove the personal expert from this chat')) throw new Error('No agent must offer to remove the active personal expert')
+const activeItems = pickerItems(activeTree)
+const activeManagedItem = activeItems.find((node) => node.props['data-agent-value'] === 'custom-reviewer')
+const activeNoneItem = activeItems.find((node) => node.props['data-agent-value'] === 'ptc')
+const activePresetItem = activeItems.find((node) => node.props['data-agent-value'] === 'architect')
+if (activeManagedItem.props['aria-checked'] !== 'true') throw new Error('active personal expert must be checked')
+if (activeNoneItem.props['aria-checked'] === 'true') throw new Error('No agent must not be checked while a personal expert is active')
+if (activePresetItem.props['aria-checked'] === 'true') throw new Error('a built-in preset must not be checked while a personal expert is active')
+activeManagedItem.props.onClick()
+await flushMicrotasks()
+if (activeExperts.length !== 0 || activeStarts.length !== 0) throw new Error('clicking the already active personal expert must be a no-op')
+const otherTree = pickerTree(activePayload, true, activeProps)
+const otherItem = pickerItems(otherTree).find((node) => node.props['data-agent-value'] === 'other-expert')
+otherItem.props.onClick()
+await flushMicrotasks()
+if (activeExperts.length !== 1 || activeExperts[0] !== 'other-expert') throw new Error('clicking another personal expert must replace it in this chat: ' + JSON.stringify(activeExperts))
+if (activeStarts.length !== 0 || activeSelects.length !== 0) throw new Error('replacing a personal expert must not open a new chat or select a preset')
+const clearTree = pickerTree(activePayload, true, activeProps)
+const clearNone = pickerItems(clearTree).find((node) => node.props['data-agent-value'] === 'ptc')
+clearNone.props.onClick()
+await flushMicrotasks()
+if (activeExperts.length !== 2 || activeExperts[1] !== null) throw new Error('No agent while a personal expert is active must clear the expert: ' + JSON.stringify(activeExperts))
+if (activeStarts.length !== 0 || activeSelects.length !== 0) throw new Error('clearing a personal expert must not open a new chat or select a preset')
+const presetTree = pickerTree(activePayload, true, activeProps)
+const presetChoice = pickerItems(presetTree).find((node) => node.props['data-agent-value'] === 'standard')
+presetChoice.props.onClick()
+await flushMicrotasks()
+if (activeExperts.length !== 2) throw new Error('a built-in preset on a started chat must leave the old chat expert untouched: ' + JSON.stringify(activeExperts))
+if (activeStarts.length !== 1 || activeStarts[0] !== 'standard') throw new Error('built-in preset on a started chat with an active expert must open a new chat: ' + JSON.stringify(activeStarts))
+if (activeSelects.length !== 0) throw new Error('started chat must not call remote select')
+const blankPresetTree = pickerTree(activePayload, true, pickerProps('session-blank', { agentPreset: 'ptc', sessionListMetadata: { blank: true }, agentPresetSelectable: true }, {
+  select: async (id) => { activeSelects.push(id); return { ok: true } },
+  setExpert: async (id) => { activeExperts.push(id); return { ok: true, expert: null } },
+}))
+const blankPresetChoice = pickerItems(blankPresetTree).find((node) => node.props['data-agent-value'] === 'standard')
+blankPresetChoice.props.onClick()
+await flushMicrotasks()
+if (activeExperts.length !== 3 || activeExperts[2] !== null) throw new Error('selecting a built-in preset on a blank chat must clear the active personal expert: ' + JSON.stringify(activeExperts))
+if (activeSelects.at(-1) !== 'standard') throw new Error('a built-in preset on a blank chat must select the preset in place')
 
 // Open trigger toggles the menu through the button's onClick handler.
 let toggles = 0
