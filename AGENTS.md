@@ -67,11 +67,11 @@ A task is done only when all of these are true:
 | `features/health.js` | registration outcomes + cheap per-feature checks for the diagnostics report |
 | `features/*-host.js` | small host features (catalog, diagnostics) |
 | `features/usage/` | own token meter over `llm/stream`, USD prices, peak schedule, ledger, balance cache, routes |
-| `features/studio/` | studio host: skill/rule roots and text parse/serialize, command registry and live registration into `ctx.commands`, the `qols:rules` prompt section, agent presets read through `agentPresets` + patch snippet builder |
+| `features/studio/` | studio host: skill/rule roots and text parse/serialize, command registry and live registration into `ctx.commands`, one live prompt section per enabled rule (`qols:rules:<name>:<source>`, order 9000), custom expert agents (six templates + managed live registration, broken-row detection through `agentPresets.list()`) and preset composition/snippet builder |
 | `features/liked/` | self-contained Liked plugins host: status/updates/install/update/toggle/remove/repair; plugin operations go through the host `pluginManager` service (no DSH Market routes, no pnpm spawn), while `manage-session-fix.js` repairs the installed `dsh-manage-session` client locale fallback with a backup |
 | `features/release-notes/` | DSH release notes service: GitHub releases fetch, zh/en markdown notes, cache and `GET /api/dsh-qols/releases/notes` |
 | `features/util.js` | shared host helpers (`json`, `readJsonBody`, `query`, `dshHome`, `qolsStorage`) |
-| `client.js` | browser bundle: classic script, React via injected `require`, registers slots |
+| `client.js` | browser bundle: classic script, React via injected `require`, registers slots including usage, Prompt Studio and the composer Agent picker (`conversation.input.left` `qols-agent-picker`, order 40) |
 | `cordis.patch.yml` | the bundle's single loader row (`qols`) |
 | `locale/{en,ru}.json` | market metadata; the client carries its own UI dictionaries |
 | `suites/` | one standalone script per behavior, each prints a `… PASSED` marker |

@@ -23,10 +23,10 @@
  * into a real `ctx.commands` registration, so it appears in the composer's slash
  * list without a restart.
  *
- * Rules differ from commands: the system prompt is assembled from a section
- * registered at plugin load, so a saved rule reaches the model in a new session
- * (or after a DSH restart). The route reports the registered text and the panel
- * states that boundary.
+ * Rules differ from commands: every enabled rule is its own system-prompt
+ * section with a dynamic text callback, and saving, disabling or deleting a rule
+ * re-syncs the registrations, so the change reaches the model on the next
+ * assembly without a restart. The route reports the live mounted state.
  *
  * Failures are typed: `INVALID` (400), `NOT_FOUND` (404), `NO_ROOT` (409) — the
  * panel can show the reason without parsing English text.
@@ -39,7 +39,7 @@ import { deleteSkill, listSkills, writeSkill } from './skills.js'
 import { CommandStore } from './commands.js'
 import { createCommandRuntime } from './command-runtime.js'
 import { agentsSnapshot, presetDocument } from './agents.js'
-import { UserAgentRuntime, UserAgentStore, capabilityCatalog, invalidAgent, normalizeAgent } from './user-agents.js'
+import { AGENT_TEMPLATES, UserAgentRuntime, UserAgentStore, capabilityCatalog, invalidAgent, normalizeAgent } from './user-agents.js'
 import {
   RULES_ORDER,
   RULES_SECTION,
@@ -47,7 +47,7 @@ import {
   listRules,
   renderRules,
   rulesRoots,
-  rulesMountText,
+  rulesMountData,
   writeRule,
 } from './rules.js'
 import { json, messageOf, qolsStorage, query, readJsonBody } from '../util.js'
@@ -61,12 +61,6 @@ const INSTRUCTION_ROUTE = '/api/dsh-qols/studio/instruction'
 const METHODS = 'GET, POST, DELETE'
 const INSTRUCTION_METHODS = 'GET, POST'
 const SHORT = 2000
-
-// Bytes currently mounted into the running host's system prompt. Rules are
-// read once at plugin load, so this is not the same as the preview of the
-// files on disk: after saving a rule the preview changes while the mounted
-// section stays as it was until the next DSH start.
-let mountedBytes = 0
 
 const version = (() => {
   try {
@@ -202,8 +196,100 @@ function commandsHandler({ store, runtime }) {
   })
 }
 
+/**
+ * Keeps one dynamic system-prompt section per enabled rule. `sync()` rescans
+ * (through the metadata cache), updates existing section text callbacks, adds
+ * new sections and disposes removed ones; `attach()` wires it to a live
+ * `systemPrompt` service and returns the cleanup for that effect.
+ */
+function createRulesMount(options) {
+  const entries = new Map()
+  let attached = null
+  let data = { sections: [], text: '' }
+
+  const status = () => {
+    const sections = data.sections.map((section) => {
+      const mounted = entries.has(section.name)
+      return {
+        name: section.name,
+        rule: section.rule,
+        source: section.source,
+        order: section.order,
+        bytes: section.bytes,
+        mounted,
+      }
+    })
+    const mountedSections = sections.filter((section) => section.mounted)
+    return {
+      sections,
+      mountedCount: mountedSections.length,
+      mountedBytes: mountedSections.reduce((sum, section) => sum + section.bytes, 0),
+    }
+  }
+
+  const disposeEntry = (name, entry) => {
+    entries.delete(name)
+    try {
+      if (typeof entry.dispose === 'function') entry.dispose()
+    } catch (error) {
+      log(`[qols] studio rule section ${name} dispose failed: ${messageOf(error)}`)
+    }
+  }
+
+  const sync = () => {
+    try {
+      data = rulesMountData(rulesRoots(), {
+        cacheFile: options.cacheFile,
+        log,
+      })
+    } catch (error) {
+      log(`[qols] studio rules unreadable: ${messageOf(error)}`)
+      return status()
+    }
+    if (attached === null) return status()
+    const wanted = new Map(data.sections.map((section) => [section.name, section]))
+    for (const [name, entry] of [...entries.entries()]) {
+      if (!wanted.has(name)) disposeEntry(name, entry)
+    }
+    for (const section of data.sections) {
+      const existing = entries.get(section.name)
+      if (existing !== undefined) {
+        existing.state.text = section.text
+        existing.state.bytes = section.bytes
+        continue
+      }
+      const state = { text: section.text, bytes: section.bytes }
+      try {
+        // Dynamic callback: DSH calls it on every assembly, so edits apply
+        // to the next model step without re-registering the section.
+        const dispose = attached.section({
+          name: section.name,
+          order: section.order,
+          interpolate: false,
+          text: () => state.text,
+        })
+        entries.set(section.name, { dispose, state })
+      } catch (error) {
+        log(`[qols] studio rule section ${section.name} not registered: ${messageOf(error)}`)
+      }
+    }
+    return status()
+  }
+
+  const attach = (systemPrompt) => {
+    attached = systemPrompt
+    sync()
+    return () => {
+      if (attached === systemPrompt) attached = null
+      for (const [name, entry] of [...entries.entries()]) disposeEntry(name, entry)
+    }
+  }
+
+  return { sync, attach, status }
+}
+
 /** Rules, their roots and the exact prompt text they produce right now. */
-function rulesSnapshot() {
+function rulesSnapshot(mount) {
   const roots = rulesRoots()
   const rules = listRules(roots, log)
   const preview = renderRules(rules)
@@ -222,6 +308,7 @@ function rulesSnapshot() {
       ...(root.projectDir === undefined ? {} : { projectDir: root.projectDir }),
     })
   const previewBytes = Buffer.byteLength(preview, 'utf8')
+  const mounted = mount.status()
   return {
     ok: true,
     version,
@@ -233,21 +320,26 @@ function rulesSnapshot() {
       name: RULES_SECTION,
       order: RULES_ORDER,
       bytes: previewBytes,
-      mountedBytes,
-      applied: mountedBytes > 0,
+      mountedBytes: mounted.mountedBytes,
+      applied: mounted.mountedBytes > 0,
+      count: mounted.sections.length,
+      mountedCount: mounted.mountedCount,
     },
+    sections: mounted.sections,
   }
 }
 
-function rulesHandler(req, res) {
-  return handle(req, res, async () => {
+function rulesHandler(mount) {
+  return (req, res) => handle(req, res, async () => {
     if (req.method === 'GET') {
-      json(res, 200, rulesSnapshot())
+      mount.sync()
+      json(res, 200, rulesSnapshot(mount))
       return
     }
     if (req.method === 'POST') {
-      const body = await readJsonBody(req)
+      const body = await readJsonBody(req, Infinity)
       const saved = writeRule(rulesRoots(), body, log)
+      mount.sync()
       json(res, 200, { ok: true, rule: saved })
       return
     }
@@ -255,6 +347,7 @@ function rulesHandler(req, res) {
       const source = query(req, 'source')
       const name = query(req, 'name')
       const removed = deleteRule(rulesRoots(), source, name, log)
+      mount.sync()
       json(res, 200, { ok: true, deleted: { source, name, path: removed } })
       return
     }
@@ -287,7 +380,12 @@ function agentsHandler(ctx, agentStore, agentRuntime) {
       }
       const snapshot = await agentsSnapshot({ getRegistry, version })
       const managed = agentStore.read().map((agent) => ({ ...agent, registration: agentRuntime.status(agent.id) }))
-      json(res, 200, { ...snapshot, managed, catalog: capabilityCatalog() })
+      json(res, 200, {
+        ...snapshot,
+        managed,
+        catalog: capabilityCatalog(),
+        templates: AGENT_TEMPLATES.map((template) => ({ ...template, caps: [...template.caps] })),
+      })
       return
     }
     if (req.method === 'POST') {
@@ -385,6 +483,9 @@ export const feature = {
     } catch (error) {
       log(`[qols] studio user agents not wired: ${messageOf(error)}`)
     }
+    const rulesMount = createRulesMount({
+      cacheFile: join(commandsDir(), 'rules-cache.json'),
+    })
     try {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
@@ -409,7 +510,7 @@ export const feature = {
       ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: RULES_ROUTE,
-        handler: rulesHandler,
+        handler: rulesHandler(rulesMount),
       }), 'qols: studio rules')
     } catch (error) {
       log(`[qols] could not register ${RULES_ROUTE}: ${messageOf(error)}`)
@@ -435,44 +536,17 @@ export const feature = {
       log(`[qols] could not register ${INSTRUCTION_ROUTE}: ${messageOf(error)}`)
       throw error
     }
-    let text = ''
+    rulesMount.sync()
     try {
-      text = rulesMountText(rulesRoots(), { cacheFile: join(commandsDir(), 'rules-cache.json'), log })
-    } catch (error) {
-      log(`[qols] studio rules unreadable: ${messageOf(error)}`)
-    }
-    if (text !== '') {
-      try {
-        ctx.inject(['systemPrompt'], (scope) => {
-          scope.effect(() => {
-            try {
-              // Literal text: rule bodies may contain `{{…}}` and must not be
-              // treated as prompt interpolation templates.
-              const dispose = scope.systemPrompt.section({
-                name: RULES_SECTION,
-                order: RULES_ORDER,
-                interpolate: false,
-                text,
-              })
-              mountedBytes = Buffer.byteLength(text, 'utf8')
-              return () => {
-                mountedBytes = 0
-                try {
-                  if (typeof dispose === 'function') dispose()
-                } catch (error) {
-                  log(`[qols] studio rules section dispose failed: ${messageOf(error)}`)
-                }
-              }
-            } catch (error) {
-              log(`[qols] studio rules section not registered: ${messageOf(error)}`)
-              return () => {}
-            }
-          }, 'qols: studio rules section')
-        })
-        log(`[qols] studio rules: ${Buffer.byteLength(text, 'utf8')} bytes in the system prompt`)
-      } catch (error) {
-        log(`[qols] studio rules not mounted: ${messageOf(error)}`)
+      ctx.inject(['systemPrompt'], (scope) => {
+        scope.effect(() => rulesMount.attach(scope.systemPrompt), 'qols: studio rules sections')
+      })
+      const mounted = rulesMount.status()
+      if (mounted.sections.length > 0) {
+        log(`[qols] studio rules: ${mounted.mountedCount}/${mounted.sections.length} section(s), ${mounted.mountedBytes} bytes in the system prompt`)
       }
+    } catch (error) {
+      log(`[qols] studio rules not mounted: ${messageOf(error)}`)
     }
   },
 }

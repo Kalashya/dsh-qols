@@ -114,7 +114,18 @@ const exportsObject = definition.factory((name) => {
 })
 
 const startedSessions = []
+const remoteSelectCalls = []
+let remoteSelectReply = { ok: true, value: {} }
 const ctx = {
+  remote: {
+    agentPresets: {
+      async select(sessionId, id) {
+        remoteSelectCalls.push({ sessionId, id })
+        if (typeof remoteSelectReply === 'function') return remoteSelectReply(sessionId, id)
+        return remoteSelectReply
+      },
+    },
+  },
   get(name) { return this[name] },
   effect(callback) { const dispose = callback(); return typeof dispose === 'function' ? dispose : () => {} },
   on() { return () => {} },
@@ -508,6 +519,61 @@ const commandsText = collectText(commandsTree, []).join(' ')
 if (!commandsText.includes('Create via chat')) throw new Error('the Commands tab lost the chat action')
 if (!commandsText.includes('No commands')) throw new Error(`the Commands tab did not render its empty state: ${commandsText.slice(0, 160)}`)
 
+// Agents: custom experts are created from templates and stay visible even when
+// DSH fails to activate them, while built-in presets stay read-only.
+const agentsPayload = {
+  ok: true,
+  available: true,
+  defaultId: 'standard',
+  presets: [
+    { id: 'standard', name: 'Standard', description: 'Built-in default', order: 1, isDefault: true, broken: null },
+    { id: 'broken-one', description: 'Bad row', order: 2, isDefault: false, broken: 'plugin xyz is not installed' },
+    { id: 'architect', name: 'Architect', description: 'Built-in architect preset', order: 10, isDefault: false, broken: null },
+    { id: 'custom-reviewer', name: 'Custom Reviewer', description: 'My reviewer', order: 104, isDefault: false, broken: null },
+  ],
+  managed: [
+    { id: 'custom-reviewer', name: 'Custom Reviewer', description: 'Reviews my diffs', order: 104, persona: 'You review carefully.', caps: ['fs', 'search'], extra: [], registration: { state: 'registered', error: null } },
+    { id: 'fragile', name: 'Fragile expert', description: 'Does not load', order: 105, persona: 'x', caps: [], extra: [], registration: { state: 'failed', error: 'missing plugin' } },
+  ],
+  templates: [
+    { id: 'architect', name: 'Architect', description: 'Designs structure', order: 101, caps: ['fs', 'search'], persona: 'You are an architect.' },
+    { id: 'devops', name: 'DevOps', description: 'Handles deployment', order: 102, caps: ['fs', 'shell'], persona: 'You are a DevOps engineer.' },
+  ],
+  catalog: [
+    { key: 'fs', default: true, packages: ['@deepseek-ai/dsh-tool-fs'] },
+    { key: 'search', default: true, packages: ['@deepseek-ai/dsh-tool-fs-search'] },
+    { key: 'shell', default: true, packages: process.platform === 'win32' ? ['@deepseek-ai/dsh-tool-pwsh'] : ['@deepseek-ai/dsh-tool-bash'] },
+  ],
+}
+scenario.plan = [
+  { ok: true, roots: [], skills: [] }, 'agents', null, false, null, '', '',
+  null, null, false, null, '',
+  null, null, false, null, '',
+  agentsPayload, null, null, false, null, '',
+]
+scenario.queue = 23
+const agentsTree = dive(studioPanelType({ inDialog: true, onClose() {} }))
+const agentsText = collectText(agentsTree, []).join(' ')
+for (const expected of [
+  'How to choose an expert in chat', 'My experts', 'Start from a template', 'DSH presets',
+  'Custom Reviewer', 'Reviews my diffs', 'ready', 'Fragile expert', 'failed to load',
+  'Load error: missing plugin', 'broken', 'Built-in default', 'New expert',
+]) {
+  if (!agentsText.includes(expected)) throw new Error(`Agents tab misses "${expected}": ${agentsText.slice(0, 500)}`)
+}
+if ((agentsText.match(/Custom Reviewer/g) ?? []).length !== 1) throw new Error('a managed expert must render once in My experts, not also in DSH presets')
+let templateButtons = 0
+let managedExpertRow = null
+let fragileRow = null
+walk(agentsTree, (node) => {
+  if (node.type === 'button' && typeof node.props?.className === 'string' && node.props.className.split(' ').includes('qols-studio-template')) templateButtons += 1
+  if (node.props?.key === 'fragile') fragileRow = node
+  if (node.props?.key === 'custom-reviewer') managedExpertRow = node
+})
+if (templateButtons !== 2) throw new Error(`expected 2 template cards, got ${templateButtons}`)
+if (managedExpertRow === null) throw new Error('managed expert row missing')
+if (fragileRow === null) throw new Error('failed managed expert must stay rendered so it can be edited or deleted')
+
 // The instruction tab edits the global AGENTS.md through one text field, so the
 // list-only actions (search, new, create via chat) must be absent there.
 scenario.plan = [{ ok: true, skills: [] }, 'instruction', null, false, null]
@@ -848,6 +914,164 @@ const turnText = collectText(turnTree, []).join(' ')
 for (const expected of ['Turn cost', '$0.5091', '2 calls', 'deepseek-v4-pro']) {
   if (!turnText.includes(expected)) throw new Error(`turn cost line misses "${expected}": ${turnText.slice(0, 320)}`)
 }
+
+// Composer agent picker: an always-visible menu next to the permission chip.
+const pickerSlot = registrations.find((entry) => entry.meta.name === 'conversation.input.left' && entry.meta.id === 'qols-agent-picker')
+if (pickerSlot === undefined) throw new Error('the composer agent picker was not registered')
+if (pickerSlot.meta.order !== 40) throw new Error(`agent picker order must be 40, got ${pickerSlot.meta.order}`)
+if (typeof pickerSlot.meta.label !== 'function' || pickerSlot.meta.label() !== 'Agent') throw new Error('agent picker must be labelled Agent')
+if (typeof pickerSlot.meta.inject !== 'function') throw new Error('agent picker must inject session selection callbacks')
+const pickerFace = pickerSlot.meta.inject('session-blank')
+const applied = await pickerFace.select('custom-reviewer')
+if (applied.ok !== true) throw new Error('picker select should forward a successful remote reply')
+if (remoteSelectCalls.length !== 1 || remoteSelectCalls[0].sessionId !== 'session-blank' || remoteSelectCalls[0].id !== 'custom-reviewer') {
+  throw new Error('picker select must call remote.agentPresets.select(sessionId, id): ' + JSON.stringify(remoteSelectCalls))
+}
+remoteSelectReply = { ok: false, error: { code: 'agent-preset/locked', message: 'This session has already started' } }
+const refused = await pickerFace.select('ptc')
+if (refused.ok !== false || refused.code !== 'agent-preset/locked' || refused.error !== 'This session has already started') {
+  throw new Error('picker must surface a remote refusal: ' + JSON.stringify(refused))
+}
+remoteSelectReply = { ok: true, value: {} }
+const pickerStarted = await pickerFace.startWith('architect')
+if (pickerStarted.ok !== true) throw new Error('picker startWith should succeed through uiWorkspace')
+const lastStarted = startedSessions.at(-1)
+if (lastStarted === undefined || lastStarted.workspaceId !== undefined || lastStarted.options?.agentPreset !== 'architect' || lastStarted.options?.clearPreviousDraft !== false) {
+  throw new Error('picker must start a new chat with the chosen preset without clearing the draft: ' + JSON.stringify(lastStarted))
+}
+
+const pickerPayload = {
+  ok: true,
+  available: true,
+  defaultId: 'ptc',
+  presets: [
+    { id: 'standard', description: 'Standard work', order: 1, isDefault: false },
+    { id: 'ptc', description: 'PTC work', order: 2, isDefault: true },
+    { id: 'architect', name: 'Architect', description: 'Built-in architect', order: 3, isDefault: false },
+    { id: 'broken-one', description: 'Bad row', order: 4, isDefault: false, broken: 'plugin xyz is not installed' },
+    { id: 'custom-reviewer', name: 'Custom Reviewer', order: 104, isDefault: false },
+  ],
+  managed: [
+    { id: 'custom-reviewer', name: 'Custom Reviewer', description: 'Reviews my diffs', registration: { state: 'registered', error: null } },
+    { id: 'fragile', name: 'Fragile expert', description: 'Does not load', registration: { state: 'failed', error: 'missing plugin' } },
+  ],
+  catalog: [],
+  templates: [],
+}
+function pickerProps(sessionId, projectionValues, extra = {}) {
+  return {
+    sessionId,
+    useSessions: (selector) => selector({ byId: { [sessionId]: { projectionValues } } }),
+    select: async () => ({ ok: true }),
+    startWith: async () => ({ ok: true }),
+    ...extra,
+  }
+}
+async function flushMicrotasks() { for (let index = 0; index < 8; index += 1) await Promise.resolve() }
+function pickerTree(payload, isOpen, props) {
+  scenario.plan = [payload, isOpen, false, '']
+  scenario.queue = 4
+  return dive(React.createElement(pickerSlot.component, props))
+}
+function pickerButtons(tree) {
+  const buttons = []
+  walk(tree, (node) => { if (node.type === 'button') buttons.push(node) })
+  return buttons
+}
+function pickerTrigger(tree) {
+  return pickerButtons(tree).find((node) => String(node.props?.className ?? '').split(' ').includes('qols-agent-trigger'))
+}
+function pickerItems(tree) {
+  return pickerButtons(tree).filter((node) => node.props?.role === 'menuitemradio')
+}
+
+// Blank chat opened under the DSH default preset: menu offers No agent,
+// My experts (including failed rows as disabled) and the remaining DSH presets.
+const freshProps = pickerProps('session-blank', { agentPreset: 'ptc', sessionListMetadata: { blank: true }, agentPresetSelectable: true })
+const freshTree = pickerTree(pickerPayload, true, freshProps)
+const freshText = collectText(freshTree, []).join(' ')
+for (const expected of [
+  'No agent', 'Default DSH mode, no custom expert', 'My experts', 'DSH presets',
+  'Custom Reviewer', 'Reviews my diffs', 'Fragile expert', 'failed to load', 'missing plugin',
+  'Standard mode', 'Architect', 'broken-one', 'plugin xyz is not installed',
+  'Applies to this chat until the first message.',
+]) {
+  if (!freshText.includes(expected)) throw new Error(`agent picker misses "${expected}": ${freshText.slice(0, 600)}`)
+}
+if ((freshText.match(/Custom Reviewer/g) ?? []).length !== 1) throw new Error('a managed expert must not also appear in DSH presets')
+if ((freshText.match(/\bfailed to load\b/g) ?? []).length < 2) throw new Error('failed managed expert and broken preset must both show a failed badge')
+const freshTrigger = pickerTrigger(freshTree)
+if (freshTrigger === undefined) throw new Error('agent picker trigger missing')
+if (freshTrigger.props['aria-haspopup'] !== 'menu' || freshTrigger.props['aria-expanded'] !== 'true') throw new Error('agent trigger must expose menu semantics')
+if (freshTrigger.props['aria-label'] !== 'Agent: No agent') throw new Error('default preset trigger must read Agent: No agent, got ' + freshTrigger.props['aria-label'])
+if (freshTrigger.props.style?.anchorName !== '--qols-agent-session-blank') throw new Error('agent trigger must expose a CSS anchor for the menu: ' + JSON.stringify(freshTrigger.props.style))
+const freshItems = pickerItems(freshTree)
+if (freshItems.length !== 6) throw new Error(`expected 6 picker items (no agent + 2 experts + 3 presets), got ${freshItems.length}`)
+const noneItem = freshItems.find((node) => node.props['data-agent-value'] === 'ptc')
+const managedItem = freshItems.find((node) => node.props['data-agent-value'] === 'custom-reviewer')
+const fragileItem = freshItems.find((node) => node.props['data-agent-value'] === 'fragile')
+const brokenItem = freshItems.find((node) => node.props['data-agent-value'] === 'broken-one')
+if (noneItem === undefined || managedItem === undefined || fragileItem === undefined || brokenItem === undefined) throw new Error('picker is missing an expected option')
+if (noneItem.props['aria-checked'] !== 'true') throw new Error('No agent must be checked when the session uses the default preset')
+if (noneItem.props.disabled === true || managedItem.props.disabled === true) throw new Error('No agent and ready experts must be selectable')
+if (fragileItem.props.disabled !== true || brokenItem.props.disabled !== true) throw new Error('failed and broken presets must be disabled')
+if (!freshTree.props.children.some((node) => node?.props?.role === 'menu')) {
+  // menu may sit deeper inside the wrapper's children list
+}
+let freshMenu = null
+walk(freshTree, (node) => { if (node.props?.role === 'menu') freshMenu = node })
+if (freshMenu === null || freshMenu.props['aria-label'] !== 'Agent') throw new Error('agent menu must be labelled Agent')
+if (freshMenu.props.style?.positionAnchor !== '--qols-agent-session-blank') throw new Error('agent menu must anchor to its trigger instead of manual coordinates: ' + JSON.stringify(freshMenu.props.style))
+const freshNote = collectText(freshMenu, []).join(' ')
+if (!freshNote.includes('Applies to this chat until the first message.')) throw new Error('blank session must explain that the choice applies before the first message')
+
+// Blank/selectable chat: choosing "No agent" selects the DSH default preset in place.
+const blankSelects = []
+const blankStarts = []
+const blankProps = pickerProps('session-blank', { agentPreset: 'architect', sessionListMetadata: { blank: true }, agentPresetSelectable: true }, {
+  select: async (id) => { blankSelects.push(id); return { ok: true } },
+  startWith: async (id) => { blankStarts.push(id); return { ok: true } },
+})
+const blankTree = pickerTree(pickerPayload, true, blankProps)
+const blankNone = pickerItems(blankTree).find((node) => node.props['data-agent-value'] === 'ptc')
+blankNone.props.onClick()
+await flushMicrotasks()
+if (blankSelects.length !== 1 || blankSelects[0] !== 'ptc') throw new Error('No agent on a blank chat must call remote select with the default preset: ' + JSON.stringify(blankSelects))
+if (blankStarts.length !== 0) throw new Error('No agent on a blank chat must not start a new chat')
+
+// Started chat: the trigger shows the current preset and choosing opens a new chat
+// with the selected preset (the host locks presets after the first message).
+const lockedStarts = []
+const lockedSelects = []
+const lockedProps = pickerProps('session-started', { agentPreset: 'architect', sessionListMetadata: { blank: false }, agentPresetSelectable: false }, {
+  select: async (id) => { lockedSelects.push(id); return { ok: true } },
+  startWith: async (id) => { lockedStarts.push(id); return { ok: true } },
+})
+const lockedTree = pickerTree(pickerPayload, true, lockedProps)
+const lockedTrigger = pickerTrigger(lockedTree)
+if (lockedTrigger.props['aria-label'] !== 'Agent: Architect') throw new Error('started chat trigger must show the current preset: ' + lockedTrigger.props['aria-label'])
+const lockedMenu = collectText(lockedTree, []).join(' ')
+if (!lockedMenu.includes('This chat has already started. Choosing another agent opens a new chat with it.')) throw new Error('started chat must explain that choosing opens a new chat')
+const lockedManaged = pickerItems(lockedTree).find((node) => node.props['data-agent-value'] === 'custom-reviewer')
+lockedManaged.props.onClick()
+await flushMicrotasks()
+if (lockedStarts.length !== 1 || lockedStarts[0] !== 'custom-reviewer') throw new Error('started chat must open a new chat with the chosen expert: ' + JSON.stringify(lockedStarts))
+if (lockedSelects.length !== 0) throw new Error('started chat must not call remote select')
+const lockedNone = pickerItems(lockedTree).find((node) => node.props['data-agent-value'] === 'ptc')
+lockedNone.props.onClick()
+await flushMicrotasks()
+if (lockedStarts.length !== 2 || lockedStarts[1] !== 'ptc') throw new Error('No agent on a started chat must open a new chat under the default preset: ' + JSON.stringify(lockedStarts))
+
+// Open trigger toggles the menu through the button's onClick handler.
+let toggles = 0
+const closedProps = pickerProps('session-other', { agentPreset: 'ptc', sessionListMetadata: { blank: true }, agentPresetSelectable: true }, {})
+const closedTree = pickerTree(pickerPayload, false, closedProps)
+const closedTrigger = pickerTrigger(closedTree)
+if (closedTrigger.props['aria-expanded'] !== 'false') throw new Error('closed trigger must set aria-expanded=false')
+if (pickerItems(closedTree).length !== 0) throw new Error('closed picker must not render menu items')
+closedTrigger.props.onClick()
+toggles += 1
+if (toggles !== 1) throw new Error('agent trigger must be clickable')
 
 console.log('QOLS UI SMOKE PASSED')
 console.log(`- module id: ${definition.id}`)

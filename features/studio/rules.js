@@ -2,12 +2,13 @@
  * Rules: always-apply instructions that QoLs adds to the system prompt.
  *
  * DSH has no `.mdc`/glob rule engine, but it does expose
- * `ctx.systemPrompt.section({ name, order, text })`. Studio keeps the text in
+ * `ctx.systemPrompt.section({ name, order, text })`. Studio keeps every rule in
  * plain files (`<project>/.dsh/rules/<name>.md`, `<DSH_HOME>/rules/<name>.md`)
- * and the host registers one section built from the enabled ones **when the
- * plugin loads**. Prompt sections are fixed once an agent is created, so an
- * edit applies to a new session (or after a DSH restart), not to the open chat;
- * the panel says so instead of pretending the change is live.
+ * and the host registers one system-prompt section per enabled rule. Each
+ * section has a dynamic text callback, so an edit reaches the model on the next
+ * assembly without a restart; adding, disabling or removing a rule re-syncs the
+ * registrations. There are no artificial length caps: a rule body, description
+ * or file may be as large as the model context window allows.
  *
  * The file format is deliberately small: YAML-ish frontmatter with `name`,
  * `description` and an optional `enabled: false`, then the markdown body. The
@@ -28,12 +29,8 @@ import { dshHome, messageOf, readOwnJson, writeAtomic } from '../util.js'
 import { workspaceProjectDir } from './roots.js'
 
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
-const MAX_BODY = 32 * 1024
-const MAX_FILE = 64 * 1024
-const MAX_DESCRIPTION = 512
-const MAX_TOTAL = 48 * 1024
 
-/** Section name and order used when the host mounts rules into the prompt. */
+/** Section name prefix and order used when the host mounts rules into the prompt. */
 export const RULES_SECTION = 'qols:rules'
 export const RULES_ORDER = 9000
 
@@ -95,13 +92,11 @@ export function validateRule(input) {
   const description = typeof raw.description === 'string' ? raw.description.trim() : ''
   const body = typeof raw.body === 'string' ? raw.body : ''
 
-  if (!NAME.test(name) || name.length > 64) {
-    errors.push('name must be kebab-case (a-z, 0-9 and single dashes, at most 64 characters)')
+  if (!NAME.test(name)) {
+    errors.push('name must be kebab-case (a-z, 0-9 and single dashes)')
   }
   if (description === '') errors.push('description is required')
-  else if (description.length > MAX_DESCRIPTION) errors.push('description is too long')
   if (body.trim() === '') errors.push('body is required')
-  else if (body.length > MAX_BODY) errors.push('body is too large')
 
   return { errors, name, description, body, enabled: raw.enabled !== false }
 }
@@ -124,9 +119,6 @@ export function rulesRoots() {
 function readOne(root, file, name, source, log) {
   let raw = ''
   try {
-    if (statSync(file).size > MAX_FILE) {
-      return { name, source, path: file, valid: false, problems: ['file is too large'], body: '', description: '', enabled: false }
-    }
     raw = readFileSync(file, 'utf8')
   } catch (error) {
     log(`[qols] studio could not read ${file}: ${messageOf(error)}`)
@@ -187,26 +179,51 @@ export function listRules(roots, log = () => {}) {
   return rows.sort((left, right) => left.name.localeCompare(right.name) || left.source.localeCompare(right.source))
 }
 
-/**
- * The exact text the host puts into the system prompt: one section with a
- * heading per enabled, valid rule. Empty when there is nothing to add, so the
- * caller registers no section at all.
- */
-export function renderRules(rules) {
-  const parts = []
-  for (const rule of rules) {
-    if (rule.valid !== true || rule.enabled !== true) continue
-    const block = [`## ${rule.name}`]
-    if (rule.description !== '') block.push(rule.description)
-    block.push('', rule.body.trim())
-    parts.push(block.join('\n'))
-  }
-  if (parts.length === 0) return ''
-  const text = `# Rules (managed in Prompt Studio)\n\nThese instructions apply to every task in this workspace.\n\n${parts.join('\n\n')}`
-  return text.length > MAX_TOTAL ? text.slice(0, MAX_TOTAL) : text
+/** One rule's complete prompt section text, with no truncation. */
+export function renderRule(rule) {
+  const block = [
+    `# Rule: ${rule.name} (managed in Prompt Studio)`,
+    'This rule applies to every task in this workspace.',
+  ]
+  if (rule.description !== '') block.push('', rule.description)
+  block.push('', rule.body.trim())
+  return block.join('\n')
 }
 
-const RULES_CACHE_VERSION = 1
+/** Stable system-prompt section name for one rule. */
+export function ruleSectionName(rule) {
+  return `${RULES_SECTION}:${rule.name}:${rule.source}`
+}
+
+/** All enabled, valid rules as one merged preview text. */
+export function renderRules(rules) {
+  return rules
+    .filter((rule) => rule.valid === true && rule.enabled === true)
+    .map((rule) => renderRule(rule))
+    .join('\n\n')
+}
+
+/** Enabled, valid rules as individually mountable prompt sections. */
+export function renderRuleSections(rules) {
+  const sections = []
+  for (const rule of rules) {
+    if (rule.valid !== true || rule.enabled !== true) continue
+    const name = ruleSectionName(rule)
+    const text = renderRule(rule)
+    sections.push({
+      key: name,
+      name,
+      rule: rule.name,
+      source: rule.source,
+      order: RULES_ORDER,
+      text,
+      bytes: Buffer.byteLength(text, 'utf8'),
+    })
+  }
+  return sections
+}
+
+const RULES_CACHE_VERSION = 2
 
 /**
  * File metadata that fully determines what `listRules` + `renderRules` would
@@ -267,13 +284,31 @@ function sameRulesSignature(left, right) {
   return true
 }
 
+function buildMountData(rules) {
+  const sections = renderRuleSections(rules)
+  return {
+    sections: sections.map(({ key, name, rule, source, order, text, bytes }) => ({
+      key, name, rule, source, order, text, bytes,
+    })),
+    text: sections.map((section) => section.text).join('\n\n'),
+  }
+}
+
+function validCachedSection(section) {
+  return section !== null && typeof section === 'object'
+    && typeof section.name === 'string' && section.name.startsWith(`${RULES_SECTION}:`)
+    && typeof section.rule === 'string' && typeof section.source === 'string'
+    && typeof section.text === 'string'
+    && Number.isFinite(section.order)
+}
+
 /**
- * Exact prompt text the host mounts at plugin load, using a persistent cache
- * validated by file metadata so an unchanged rule set avoids reading and
- * parsing every markdown file during startup. Any missing, unreadable or
- * stale cache falls back to the full scan and refreshes the cache.
+ * Prompt sections the host mounts, using a persistent cache validated by file
+ * metadata so an unchanged rule set avoids reading and parsing every markdown
+ * file during startup. Any missing, unreadable or stale cache falls back to the
+ * full scan and refreshes the cache.
  */
-export function rulesMountText(roots, options = {}) {
+export function rulesMountData(roots, options = {}) {
   const log = typeof options.log === 'function' ? options.log : () => {}
   const cacheFile = typeof options.cacheFile === 'string' && options.cacheFile !== ''
     ? options.cacheFile
@@ -287,12 +322,24 @@ export function rulesMountText(roots, options = {}) {
       log(`[qols] studio rules cache unreadable: ${messageOf(error)}`)
     }
     if (cached !== null && typeof cached === 'object' && cached.version === RULES_CACHE_VERSION
-      && typeof cached.text === 'string' && sameRulesSignature(cached.signature, signature)) {
-      return cached.text
+      && Array.isArray(cached.sections) && cached.sections.every(validCachedSection)
+      && sameRulesSignature(cached.signature, signature)) {
+      return {
+        sections: cached.sections.map((section) => ({
+          key: section.name,
+          name: section.name,
+          rule: section.rule,
+          source: section.source,
+          order: section.order,
+          text: section.text,
+          bytes: Buffer.byteLength(section.text, 'utf8'),
+        })),
+        text: typeof cached.text === 'string' ? cached.text : cached.sections.map((section) => section.text).join('\n\n'),
+      }
     }
   }
   const rules = listRules(roots, log)
-  const text = renderRules(rules)
+  const data = buildMountData(rules)
   if (signature !== null) {
     try {
       mkdirSync(dirname(cacheFile), { recursive: true })
@@ -300,15 +347,21 @@ export function rulesMountText(roots, options = {}) {
         version: RULES_CACHE_VERSION,
         signature,
         count: rules.length,
-        bytes: Buffer.byteLength(text, 'utf8'),
+        bytes: Buffer.byteLength(data.text, 'utf8'),
         updatedAt: new Date().toISOString(),
-        text,
+        text: data.text,
+        sections: data.sections,
       }, null, 2)}\n`)
     } catch (error) {
       log(`[qols] studio rules cache not written: ${messageOf(error)}`)
     }
   }
-  return text
+  return data
+}
+
+/** Exact merged prompt text; kept for callers that only need the preview. */
+export function rulesMountText(roots, options = {}) {
+  return rulesMountData(roots, options).text
 }
 
 function targetFile(root, name) {

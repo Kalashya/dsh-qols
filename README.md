@@ -5,12 +5,13 @@ Quality-of-life extras for [DeepSeek Harness](https://github.com/deepseek-ai):
 - **Usage** — one card for today's spend, wallet balance, the day's peak/off-peak rail, the current session cost in the sidebar footer and a per-turn cost line under every finished answer.
 - **DSH release notes** — the official DeepSeek Harness changelog in **Settings → QoLs**, compared with the installed version.
 - **Prompt Studio** — edits skills, commands, rules, agent presets and the global `AGENTS.md`.
+- **Agent selector** — the **Agent** menu in the chat composer (next to the permission control) chooses **No agent**, one of **My experts**, or a **DSH preset**.
 - **Diagnostics** — shows which features loaded and why one failed.
 - **Liked plugins** — a short, curated list of compatible third-party plugins.
 
 Everything runs locally except the opt-in release notes check (GitHub API) and the DSH plugin
-manager's own package operations when Liked plugins installs or updates a plugin. The plugin adds a few small HTTP routes and four UI surfaces: the Prompt Studio row in
-the sidebar, the Usage card and per-turn cost line, and the Settings → QoLs page.
+manager's own package operations when Liked plugins installs or updates a plugin. The plugin adds a few small HTTP routes and UI surfaces: the Prompt Studio row in
+the sidebar, the Usage card and per-turn cost line, the Settings → QoLs page, and the chat composer's agent menu.
 
 ## Requirements
 
@@ -27,7 +28,7 @@ dsh plugin --profile desktop add dsh-qols
 dsh plugin --profile desktop add github:Kalashya/dsh-qols
 
 # from a release tarball
-dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.3.0/dsh-qols-1.3.0.tgz
+dsh plugin --profile desktop add https://github.com/Kalashya/dsh-qols/releases/download/1.4.0/dsh-qols-1.4.0.tgz
 ```
 
 A registry install shows **Version information** (with **Check again** and **Update**) on the
@@ -76,9 +77,9 @@ elements from a small safe markdown subset (no `innerHTML`, only `http`/`https` 
 ## Startup
 
 The plugin keeps startup work small: route and slot registration is synchronous and cheap, the usage
-ledger is read lazily on first use and warmed on a deferred timer, and the always-apply rules section
-is cached by file signature at `storages/qols/studio/rules-cache.json` so unchanged rule roots do not
-re-read and re-render every `.md` file on each launch. Release notes are never fetched at startup.
+ledger is read lazily on first use and warmed on a deferred timer, and the always-apply rules mount
+data is cached by file signature at `storages/qols/studio/rules-cache.json` so unchanged rule roots do
+not re-read and re-render every `.md` file on each launch. Release notes are never fetched at startup.
 
 ## Prompt Studio
 
@@ -89,14 +90,34 @@ above the app frame; the conversation stays mounted behind it. Escape or the clo
 |---|---|
 | Skills | `SKILL.md` bundles under the project's `.dsh/skills` and `.agents/skills`, plus `<DSH_HOME>/skills` and `~/.agents/skills` |
 | Commands | the slash-command registry in `storages/qols/studio/commands.json` |
-| Rules | always-apply markdown rules in `<DSH_HOME>/rules` and the project's `.dsh/rules` |
-| Agents | lists DSH agent presets, creates and edits managed expert agents live (stored in `storages/qols/studio/agents.json`), and copies a preset as a validated YAML snippet |
+| Rules | always-apply markdown rules in `<DSH_HOME>/rules` and the project's `.dsh/rules`; each enabled rule is its own live prompt section (`qols:rules:<name>:<source>`), with no size cap or truncation |
+| Agents | builds custom expert agents from six starter templates or from scratch, edits and removes them live (stored in `storages/qols/studio/agents.json`), lists activation status, shows read-only DSH presets and copies a preset as a validated YAML snippet |
 | Global AGENTS.md | `<DSH_HOME>/AGENTS.md`, with reload/save and a byte counter |
 
 The `.agents` roots are read-only because DSH owns them. Prompt Studio writes only inside the skill
 and rule roots, the global `AGENTS.md`, and the plugin's own storage under `storages/qols/studio`;
-names are validated as kebab-case, so `../` cannot escape a root. Saved skills, rules and managed
-agents apply to the next session (or the agent roster refreshes live), not to the open conversation.
+names are validated as kebab-case, so `../` cannot escape a root. Saved rules re-sync their prompt
+sections immediately, so the next model step sees the change without a restart; saved skills apply
+to the next session and the agent roster refreshes live.
+
+The **Agents** tab treats every saved definition as your own expert: start from one of six focused
+templates (architect, DevOps, QA, code reviewer, security, tech writer) or from scratch, then adjust
+its instructions and capabilities. Each expert is registered as a DSH agent preset, so a new chat's
+agent selector offers it alongside built-in presets; DSH locks the preset once the first message is
+sent. A definition that DSH fails to activate stays listed under **My experts** as `failed to load`
+with the error, so it can be fixed or deleted instead of disappearing from the studio.
+Each capability mounts its tool plugin with the required configuration for the current DSH tool
+schemas, including the glob sampling policy (`sampleOverCapGlobResults`) and todo concurrency
+choice (`allowParallelInProgress`).
+
+In the chat composer, the **Agent** menu sits beside the permission control and follows the same
+dropdown style. It lists **No agent** (the default DSH mode without a custom expert), **My experts**
+and **DSH presets**. On a blank chat the choice applies in place until the first message; once the
+chat has started, choosing another agent opens a new chat with that preset. Experts that failed to
+load stay visible but disabled with their error.
+
+
+
 
 ## Diagnostics
 
@@ -157,7 +178,7 @@ profile is managed outside DSH.
 | Usage ledger | `storages/qols/usage/ledger.jsonl` |
 | Studio commands | `storages/qols/studio/commands.json` |
 | Studio managed agents | `storages/qols/studio/agents.json` |
-| Studio rules cache | `storages/qols/studio/rules-cache.json` |
+| Studio rules cache | `storages/qols/studio/rules-cache.json` (one entry per enabled rule section plus the merged preview) |
 | DSH release notes cache | `storages/qols/releases/cache.json` |
 | Manage Session repair backups | `storages/qols/backups/manage-session/` |
 
@@ -238,8 +259,9 @@ MIT — see [LICENSE](LICENSE).
 
 ## По-русски
 
-QoLs — небольшие удобства для DeepSeek Harness: расходы и **Prompt Studio** для навыков,
-команд, правил, пресетов агентов и глобального `AGENTS.md`.
+QoLs — небольшие удобства для DeepSeek Harness: расходы, **Prompt Studio** для навыков,
+команд, правил, пресетов агентов и глобального `AGENTS.md`, а также меню выбора агента в
+композере чата.
 
 - **Расходы** — одна карточка в **Настройки → QoLs → Расходы**: карточка в футере сайдбара с
   расходом за сегодня, балансом и пиковыми/off-peak часами, а также стоимость текущей сессии и
@@ -249,7 +271,14 @@ QoLs — небольшие удобства для DeepSeek Harness: расхо
   GitHub, выпадающий список **Релиз** для выбора заметок одного релиза, отметка установленной
   версии, кэш на 6 часов и кнопка **Проверить снова**.
 - **Prompt Studio** — оверлей из списка панелей в сайдбаре: навыки, команды,
-  правила, пресеты и глобальный `AGENTS.md`.
+  правила, пресеты и глобальный `AGENTS.md`. Каждое включённое правило — отдельная живая секция
+  промпта без ограничения размера; правки, переключение и удаление применяются к следующему шагу
+  модели без перезапуска. Вкладка **Агенты** собирает своих экспертов из шести шаблонов
+  (архитектор, DevOps, QA, ревьюер, безопасность, техписатель) или с нуля; они регистрируются как
+  пресеты DSH и выбираются в меню **Агент** в композере чата (рядом с Full access): «Без агента»,
+  «Мои эксперты», «Пресеты DSH»; на пустом чате выбор применяется сразу до первого сообщения, а в
+  начатом — открывает новый чат с выбранным пресетом. Не загрузившийся эксперт остаётся
+  в списке с ошибкой, чтобы его можно было исправить или удалить.
 - **Диагностика** — внизу **Настройки → QoLs**: статус каждой фичи и текст ошибки.
 - **Liked plugins** — короткий список совместимых сторонних плагинов (billion-context, Better
   Sidebar, Windows MCP, Manage Session, DSH Market); каждая строка самодостаточна:

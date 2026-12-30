@@ -19,7 +19,7 @@ process.env.DSH_HOME = home
 
 const { feature } = await import('../features/studio/index.js')
 const { buildPresetSnippet, profileInfo } = await import('../features/studio/agents.js')
-const { UserAgentStore, UserAgentRuntime } = await import('../features/studio/user-agents.js')
+const { UserAgentStore, UserAgentRuntime, capabilityEntries } = await import('../features/studio/user-agents.js')
 
 // --- snippet builder (export affordance, unchanged contract) ----------------
 const built = buildPresetSnippet({
@@ -70,8 +70,9 @@ const presetRows = [
   { id: 'standard', name: 'Standard', description: 'Built-in default', order: 1 },
   { id: 'broken-one', description: 'Bad row', broken: 'plugin xyz is not installed' },
 ]
-function makeRegistry() {
+function makeRegistry(brokenIds = []) {
   const registered = new Map()
+  const brokenSet = new Set(brokenIds)
   return {
     registered,
     get defaultId() { return 'standard' },
@@ -81,6 +82,7 @@ function makeRegistry() {
         name: definition.name,
         description: definition.description,
         order: definition.order,
+        ...(brokenSet.has(definition.id) ? { broken: 'activation failed: missing plugin' } : {}),
       }))]
     },
     async register(definition) {
@@ -174,6 +176,21 @@ if (list.payload.patch.active !== 'desktop') throw new Error('the payload must n
 if (!Array.isArray(list.payload.managed) || list.payload.managed.length !== 0) throw new Error('no managed agents exist yet')
 if (!Array.isArray(list.payload.catalog) || list.payload.catalog.length !== 9) throw new Error('the capability catalog must list all nine capabilities')
 if (!list.payload.catalog.every((entry) => Array.isArray(entry.packages) && entry.packages.length > 0)) throw new Error('every capability must name its packages')
+if (!Array.isArray(list.payload.templates) || list.payload.templates.length !== 6) throw new Error('the expert templates must be included in the agents payload')
+const templateIds = list.payload.templates.map((template) => template.id)
+for (const expected of ['architect', 'devops', 'qa', 'code-reviewer', 'security', 'tech-writer']) {
+  if (!templateIds.includes(expected)) throw new Error('missing expert template: ' + expected)
+}
+for (const template of list.payload.templates) {
+  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(template.id)) throw new Error('template id is not kebab-case: ' + template.id)
+  if (typeof template.name !== 'string' || template.name === '') throw new Error('template needs a name: ' + template.id)
+  if (typeof template.description !== 'string' || template.description === '') throw new Error('template needs a description: ' + template.id)
+  if (typeof template.persona !== 'string' || template.persona.length < 80) throw new Error('template needs substantive persona instructions: ' + template.id)
+  if (!Number.isInteger(template.order)) throw new Error('template needs a numeric order: ' + template.id)
+  if (!Array.isArray(template.caps) || template.caps.length === 0) throw new Error('template needs capabilities: ' + template.id)
+  const knownCaps = new Set(list.payload.catalog.map((entry) => entry.key))
+  if (!template.caps.every((key) => knownCaps.has(key))) throw new Error('template uses an unknown capability: ' + template.id)
+}
 
 const document = await json('GET', { url: '/api/dsh-qols/studio/agents?preset=standard' })
 if (document.status !== 200) throw new Error('composition GET status ' + document.status)
@@ -202,7 +219,19 @@ if (definition === undefined) throw new Error('the registry did not receive the 
 if (definition.plugins[0].name !== '@deepseek-ai/dsh-persona') throw new Error('persona must be the first row')
 if (definition.plugins[0].config.prefix !== 'You are a meticulous reviewer.') throw new Error('persona prose must become the prefix')
 if (!definition.plugins.some((row) => row.name === '@deepseek-ai/dsh-tool-fs')) throw new Error('the fs capability must mount tool-fs')
-if (!definition.plugins.some((row) => row.name === '@deepseek-ai/dsh-tool-fs-search')) throw new Error('the search capability must mount tool-fs-search')
+const searchRow = definition.plugins.find((row) => row.name === '@deepseek-ai/dsh-tool-fs-search')
+if (searchRow === undefined) throw new Error('the search capability must mount tool-fs-search')
+if (searchRow.config?.sampleOverCapGlobResults !== false) throw new Error('tool-fs-search requires config.sampleOverCapGlobResults')
+
+// Required config keys of the capability plugins (DSH 0.4.0-rc.1 schemas).
+const todoRows = capabilityEntries('todo', 'linux')
+if (todoRows[0]?.config?.allowParallelInProgress !== true) throw new Error('tool-todo requires config.allowParallelInProgress')
+const webRows = capabilityEntries('web', 'linux')
+if (webRows[0]?.config?.fetch !== true) throw new Error('tool-web must keep fetch enabled')
+const instructionRows = capabilityEntries('instructions', 'linux')
+if (instructionRows[0]?.config?.maxBytes !== 65536) throw new Error('agent-instructions requires config.maxBytes')
+const searchRows = capabilityEntries('search', 'linux')
+if (searchRows[0]?.config?.sampleOverCapGlobResults !== false) throw new Error('tool-fs-search requires sampleOverCapGlobResults on every platform')
 if (definition.plugins.some((row) => row.name === '@deepseek-ai/dsh-tool-pwsh' || row.name === '@deepseek-ai/dsh-tool-bash')) throw new Error('an unchecked capability must not mount')
 if (definition.order !== 7) throw new Error('order must reach the definition')
 const studioDir = join(home, 'storages', 'qols', 'studio')
@@ -258,6 +287,17 @@ await runtime2.sync()
 if (!registry2.registered.has('reviewer')) throw new Error('stored agents must re-register on load')
 await runtime2.disposeAll()
 if (registry2.registered.has('reviewer')) throw new Error('disposeAll must unregister everything')
+
+// --- a preset that activates broken is reported failed and not left live ------
+const brokenDir = mkdtempSync(join(tmpdir(), 'qols-agents-broken-'))
+const brokenRegistry = makeRegistry(['fragile'])
+const brokenRuntime = new UserAgentRuntime({ store: new UserAgentStore({ dir: brokenDir }), getRegistry: () => brokenRegistry, log() {} })
+await brokenRuntime.apply({ id: 'fragile', name: 'Fragile', description: '', order: null, persona: 'You are fragile.', caps: ['fs'], extra: [], createdAt: '', updatedAt: '' })
+const brokenStatus = brokenRuntime.status('fragile')
+if (brokenStatus.state !== 'failed' || !brokenStatus.error.includes('activation failed')) throw new Error('a broken preset must be reported failed with the registry diagnostic: ' + JSON.stringify(brokenStatus))
+if (brokenRegistry.registered.has('fragile')) throw new Error('a broken preset must be disposed, not left registered')
+await brokenRuntime.disposeAll()
+if (brokenRuntime.status('fragile').state !== 'unregistered') throw new Error('disposeAll must clear failed statuses')
 
 // --- delete ---------------------------------------------------------------------
 const deleted = await json('DELETE', { url: '/api/dsh-qols/studio/agents?id=reviewer' })

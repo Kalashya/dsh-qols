@@ -6,6 +6,40 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
+### Fixed
+
+- **Agent selector popup alignment** — the composer Agent menu is anchored to its trigger with CSS
+  anchor positioning (with an absolute-position fallback) instead of manual viewport coordinates,
+  so it opens directly above the Agent button and stays clamped inside the viewport.
+- **Expert capability configs for DSH 0.4.0-rc.1** — capability rows for `tool-fs-search` and
+  `tool-todo` now include the required config keys (`sampleOverCapGlobResults: false` and
+  `allowParallelInProgress: true`). Creating or loading an expert with search or todo no longer
+  fails with `invalid config: $.sampleOverCapGlobResults missing required value` /
+  `$.allowParallelInProgress missing required value`, and previously saved experts register after
+  the next DSH restart.
+
+### Added
+
+- **Agent selector in the chat composer** — an **Agent** menu beside the permission control
+  (styled like the permission dropdown) lists **No agent** (the default DSH mode), **My experts**
+  and **DSH presets**. The choice applies in place on a blank chat until the first message; once the
+  chat has started, choosing another agent opens a new chat with that preset. Failed or broken
+  experts stay listed but disabled with their load error.
+- **Custom expert agents from templates** — the **Agents** tab now presents your saved
+  definitions as **My experts**, offers six focused starter templates (architect, DevOps, QA, code
+  reviewer, security, tech writer) through `GET /api/dsh-qols/studio/agents` (`templates`), and
+  explains how a new chat's agent selector exposes them. Managed experts stay in the list even when
+  DSH rejects their activation (`failed to load` with the registration error) so they can be edited
+  or deleted; built-in DSH presets are shown read-only without duplicating managed rows.
+- **Unlimited rules with live per-rule prompt sections** — Prompt Studio rules have no artificial
+  size cap and are never truncated. Each enabled rule is mounted as its own dynamic system-prompt
+  section (`qols:rules:<name>:<source>`, order 9000) instead of one merged section, so saving,
+  toggling or deleting a rule updates the prompt for the next model step without a DSH restart;
+  a rule with no enabled content no longer requires a reload to appear. Rule HTTP bodies are read
+  without a size limit, and the rules cache stores each section's full text.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

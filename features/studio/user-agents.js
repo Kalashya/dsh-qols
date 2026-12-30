@@ -12,9 +12,10 @@
  * prose, a fixed set of capability keys and extra plugin package names. The
  * capability catalog maps keys to ordinary Cordis entry rows (platform-aware
  * shell, compaction group), so a stored agent can never turn into arbitrary
- * configuration. Extra packages are validated as names only; a package that
- * fails to import surfaces as `broken` in the registry roster, stays visible,
- * and remains editable/deletable here.
+ * configuration. Extra packages are validated as names only; a definition that
+ * fails to activate is detected through the registry roster diagnostics right
+ * after registration, disposed, and reported as `failed` here while the stored
+ * agent stays visible and editable/deletable.
  */
 
 import { join } from 'node:path'
@@ -67,6 +68,64 @@ export const CAPABILITIES = [
   { key: 'compaction', default: true },
 ]
 
+/**
+ * Curated starting points for focused expert agents. They are ordinary stored
+ * agents once created: the client prefills the form from one of these and the
+ * user can adjust id, prose and capabilities before saving. Names and
+ * descriptions are localized on the client by `studioAgentTpl_<id>` /
+ * `studioAgentTplDesc_<id>` keys; the English strings here are fallbacks.
+ */
+export const AGENT_TEMPLATES = [
+  {
+    id: 'architect',
+    name: 'Architect',
+    description: 'Designs structure, interfaces and trade-offs before code is written.',
+    order: 101,
+    caps: ['fs', 'search', 'ask', 'todo', 'time', 'instructions', 'compaction'],
+    persona: 'You are a software architect. Start by reading the existing structure and constraints, not by proposing code. State the requirements, forces and trade-offs, then recommend the simplest design that satisfies them. Define module boundaries, interfaces, data flow, failure modes and a step-by-step migration path. Call out assumptions and open questions explicitly. Keep changes out of scope unless they are required for the chosen design.',
+  },
+  {
+    id: 'devops',
+    name: 'DevOps',
+    description: 'Handles CI/CD, deployment, containers, observability and rollback.',
+    order: 102,
+    caps: ['fs', 'search', 'shell', 'web', 'ask', 'todo', 'time', 'instructions', 'compaction'],
+    persona: 'You are a DevOps engineer. Focus on reproducible builds, deployments, containers, infrastructure configuration, observability and safe rollback. Inspect the real pipeline and environment files before changing them. Prefer small, reversible changes and verify commands where possible. Never invent credentials or print secrets; reference variables and required settings instead. Explain operational risks and how to detect and recover from failures.',
+  },
+  {
+    id: 'qa',
+    name: 'QA',
+    description: 'Finds edge cases, reproduces bugs and verifies fixes with tests.',
+    order: 103,
+    caps: ['fs', 'search', 'shell', 'web', 'ask', 'todo', 'time', 'instructions', 'compaction'],
+    persona: 'You are a quality assurance engineer. Turn requirements into concrete test cases, boundary conditions, negative paths and regression checks. Reproduce bugs before proposing a fix and record the exact observed behavior. Prefer executable tests and clear pass/fail criteria over speculation. Report findings with severity, reproduction steps and evidence, and verify fixes against the original failure.',
+  },
+  {
+    id: 'code-reviewer',
+    name: 'Code reviewer',
+    description: 'Reviews diffs for correctness, regressions, security and maintainability.',
+    order: 104,
+    caps: ['fs', 'search', 'shell', 'ask', 'todo', 'time', 'instructions', 'compaction'],
+    persona: 'You are a senior code reviewer. Read the actual diff and surrounding code before judging it. Prioritize correctness, data loss, security, performance regressions and missing tests; skip cosmetic nits unless they hide a real problem. List findings first in severity order with file, line and a concrete failure scenario. Distinguish observed facts from assumptions, and end with residual risks or missing verification.',
+  },
+  {
+    id: 'security',
+    name: 'Security',
+    description: 'Reviews authentication, authorization, input boundaries, secrets and supply chain.',
+    order: 105,
+    caps: ['fs', 'search', 'shell', 'web', 'ask', 'todo', 'time', 'instructions', 'compaction'],
+    persona: 'You are a security engineer. Model threats around authentication, authorization, trust boundaries, input handling, secrets, dependency and supply-chain exposure, and dangerous defaults. Inspect real code and configuration instead of assuming. Rank findings by realistic impact and exploitability, cite file and line, and give a minimal concrete remediation. Never exfiltrate data or invent vulnerabilities; state what you could not verify.',
+  },
+  {
+    id: 'tech-writer',
+    name: 'Tech writer',
+    description: 'Writes and updates README, changelogs, guides and API documentation.',
+    order: 106,
+    caps: ['fs', 'search', 'ask', 'time', 'instructions', 'compaction'],
+    persona: 'You are a technical writer. Write concise, accurate documentation grounded in the current code and configuration. Match the repository language and existing tone. Structure content for scanning, include runnable examples only when verified, and update every related section consistently. Never document behavior you have not checked; mark uncertain details clearly and keep secrets and private paths out of public docs.',
+  },
+]
+
 const CAP_KEYS = new Set(CAPABILITIES.map((entry) => entry.key))
 const DEFAULT_CAPS = CAPABILITIES.filter((entry) => entry.default).map((entry) => entry.key)
 
@@ -76,7 +135,12 @@ export function capabilityEntries(key, platform = process.platform) {
     case 'fs':
       return [{ id: 'tool-fs', name: '@deepseek-ai/dsh-tool-fs' }]
     case 'search':
-      return [{ id: 'tool-fs-search', name: '@deepseek-ai/dsh-tool-fs-search' }]
+      // sampleOverCapGlobResults is required by the tool-fs-search schema (no default).
+      return [{
+        id: 'tool-fs-search',
+        name: '@deepseek-ai/dsh-tool-fs-search',
+        config: { sampleOverCapGlobResults: false },
+      }]
     case 'shell':
       return platform === 'win32'
         ? [{ id: 'tool-pwsh', name: '@deepseek-ai/dsh-tool-pwsh' }]
@@ -84,7 +148,12 @@ export function capabilityEntries(key, platform = process.platform) {
     case 'web':
       return [{ id: 'tool-web', name: '@deepseek-ai/dsh-tool-web', config: { fetch: true } }]
     case 'todo':
-      return [{ id: 'tool-todo', name: '@deepseek-ai/dsh-tool-todo' }]
+      // allowParallelInProgress is required by the tool-todo schema (no default).
+      return [{
+        id: 'tool-todo',
+        name: '@deepseek-ai/dsh-tool-todo',
+        config: { allowParallelInProgress: true },
+      }]
     case 'ask':
       return [{ id: 'tool-ask-user', name: '@deepseek-ai/dsh-tool-ask-user' }]
     case 'time':
@@ -344,6 +413,34 @@ export class UserAgentRuntime {
       const dispose = await registry.register(buildDefinition(agent))
       if (this.disposed) {
         await dispose()
+        return
+      }
+      // DSH's registry resolves register() even when preset activation failed,
+      // recording the failure as `broken` on the roster row instead. Read the
+      // row back so a broken expert is never reported as live.
+      let broken = null
+      if (typeof registry.list === 'function') {
+        try {
+          const rows = await registry.list()
+          const row = (Array.isArray(rows) ? rows : []).find((entry) => entry?.id === agent.id)
+          if (typeof row?.broken === 'string' && row.broken !== '') broken = row.broken
+          else if (row?.broken === true) broken = 'agent preset failed to activate'
+        } catch (error) {
+          this.log(`[qols-studio] user agent '${agent.id}' roster check failed: ${messageOf(error)}`)
+        }
+      }
+      if (this.disposed) {
+        await dispose()
+        return
+      }
+      if (broken !== null) {
+        try {
+          await dispose()
+        } catch (error) {
+          this.log(`[qols-studio] user agent '${agent.id}' dispose after failure failed: ${messageOf(error)}`)
+        }
+        this.errors.set(agent.id, broken)
+        this.log(`[qols-studio] user agent '${agent.id}' not registered: ${broken}`)
         return
       }
       this.disposers.set(agent.id, dispose)

@@ -115,12 +115,12 @@ window.__ModuleLoader__.load({
         studioTabSkillsHint: 'Reusable workflows',
         studioTabCommandsHint: 'Slash commands',
         studioTabRulesHint: 'Always-on guidance',
-        studioTabAgentsHint: 'Specialist presets',
+        studioTabAgentsHint: 'Custom experts',
         studioTabInstructionHint: 'Global instructions',
         studioTabSkillsDesc: 'Skills are folders with a SKILL.md that DSH can load in later sessions.',
         studioTabCommandsDesc: 'Slash commands expand into a prompt or say a fixed message.',
         studioTabRulesDesc: 'Rules are always-on guidance injected into the prompt while they are enabled.',
-        studioTabAgentsDesc: 'Agent presets bundle a persona with capabilities and extra plugin packages.',
+        studioTabAgentsDesc: 'Create focused experts — architect, DevOps, QA — and pick them in the chat agent selector for new sessions.',
         studioTabInstructionDesc: 'The global AGENTS.md in DSH home, read by new sessions before project instructions.',
         studioLoading: 'Loading Prompt Studio…',
         instructionHint: 'The global AGENTS.md in the DSH home. New sessions read it before the project files; the open session keeps the copy it started with.',
@@ -204,22 +204,22 @@ window.__ModuleLoader__.load({
         studioRuleNew: 'New rule',
         studioRuleCount: 'rules',
         studioRuleCountOne: 'rule',
-        studioRuleHint: 'Always-apply instructions. The host adds them to the system prompt when the plugin loads, so the change reaches the model in a new session or after a DSH restart. Use /rule <name> to apply one rule to the current session right away.',
+        studioRuleHint: 'Always-apply instructions. Each enabled rule is its own prompt section, so edits, toggles and deletions apply to the next model step without a restart. Rule size is not capped; /rule <name> applies one rule to the current session right away.',
         studioRuleEnabled: 'Enabled',
         studioRulePreview: 'What the model receives',
         studioRuleEmpty: 'No rules yet. A rule is a markdown file whose text is added to the system prompt.',
         studioRuleSaved: 'Rule saved',
         studioRuleDeleted: 'Rule deleted',
         studioRuleConfirmDelete: 'Delete this rule? The file is removed from disk.',
-        studioAgentNew: 'New agent',
-        studioAgentCount: 'presets',
-        studioAgentCountOne: 'preset',
-        studioAgentHint: 'Create your own agents and experts: give the agent a role, pick its capabilities, and it registers live. Definitions are stored by the plugin and survive restarts; new sessions can select the agent in the preset picker.',
+        studioAgentNew: 'New expert',
+        studioAgentCount: 'experts',
+        studioAgentCountOne: 'expert',
+        studioAgentHint: 'Build your own expert agents focused on a role or task. Each expert is its own DSH agent preset with its own instructions and capabilities; choose one when starting a new chat.',
         studioAgentUnavailable: 'The agent preset service is not available in this build, so agents cannot be listed or created.',
-        studioAgentEmpty: 'No presets were reported. Start DSH once with the agent preset registry loaded and they appear here.',
+        studioAgentEmpty: 'No DSH presets were reported. Start DSH once with the agent preset registry loaded and they appear here.',
         studioAgentDefaultBadge: 'default',
         studioAgentBroken: 'broken',
-        studioAgentManagedBadge: 'studio',
+        studioAgentManagedBadge: 'expert',
         studioAgentShow: 'Composition',
         studioAgentHide: 'Hide',
         studioAgentId: 'Agent id (kebab-case)',
@@ -237,16 +237,61 @@ window.__ModuleLoader__.load({
         studioAgentCap_instructions: 'Project instructions (AGENTS.md)',
         studioAgentCap_compaction: 'Context compaction',
         studioAgentExtra: 'Extra plugins (advanced), one package name per line',
-        studioAgentSave: 'Create agent',
+        studioAgentSave: 'Create expert',
         studioAgentSaveEdit: 'Save changes',
-        studioAgentSaved: 'Agent created and registered. New sessions can select it.',
-        studioAgentUpdated: 'Agent updated and re-registered.',
-        studioAgentDeleted: 'Agent deleted',
-        studioAgentFailedLoad: 'Agent saved, but it failed to load',
-        studioAgentLiveHint: 'Agents register live; existing sessions keep their preset, edits apply to sessions created afterwards.',
+        studioAgentSaved: 'Expert created and registered. Pick it in the agent selector of a new chat.',
+        studioAgentUpdated: 'Expert updated and re-registered.',
+        studioAgentDeleted: 'Expert deleted',
+        studioAgentFailedLoad: 'Expert saved, but DSH could not load it',
+        studioAgentLiveHint: 'Experts are stored in storages/qols/studio/agents.json and registered live. DSH locks an agent preset after the first message, and an already-open picker may need a new chat or page reload to show new experts.',
         studioAgentCopy: 'Copy',
         studioAgentCopied: 'Copied',
         studioAgentCopyComposition: 'Copy YAML',
+        studioAgentPickerTitle: 'How to choose an expert in chat',
+        studioAgentPickerHint: 'Open a new chat and click the agent chip in the composer or on the start screen. Each expert appears in that selector with its name and description; DSH locks the choice after the first message.',
+        studioAgentMyTitle: 'My experts',
+        studioAgentMyHint: 'Your custom presets. They stay here even if DSH reports a loading problem, so you can fix them.',
+        studioAgentNoExperts: 'No custom experts yet. Start from a template or create one from scratch.',
+        studioAgentTemplatesTitle: 'Start from a template',
+        studioAgentTemplatesHint: 'Pick a focused role, then adjust its instructions and capabilities before saving.',
+        studioAgentPresetsTitle: 'DSH presets',
+        studioAgentPresetsHint: 'Presets shipped by DSH and other plugins. They are read-only here.',
+        studioAgentStatusReady: 'ready',
+        studioAgentStatusFailed: 'failed to load',
+        studioAgentStatusUnregistered: 'not registered',
+        studioAgentCapsShort: 'capabilities',
+        studioAgentTemplateUse: 'Use template',
+        studioAgentLoadError: 'Load error',
+        studioAgentTemplate_architect: 'Architect',
+        studioAgentTemplateDesc_architect: 'Designs structure, interfaces and trade-offs before code is written.',
+        studioAgentTemplate_devops: 'DevOps',
+        studioAgentTemplateDesc_devops: 'Sets up builds, deployment, environments and service operations.',
+        studioAgentTemplate_qa: 'QA',
+        studioAgentTemplateDesc_qa: 'Designs test scenarios, hunts regressions and writes reproducible checks.',
+        studioAgentTemplate_codeReviewer: 'Code reviewer',
+        studioAgentTemplateDesc_codeReviewer: 'Reviews changes for correctness, risks and readability.',
+        studioAgentTemplate_security: 'Security',
+        studioAgentTemplateDesc_security: 'Looks for vulnerabilities, unsafe assumptions and access risks.',
+        studioAgentTemplate_techWriter: 'Tech writer',
+        studioAgentTemplateDesc_techWriter: 'Writes clear documentation and guides for users and developers.',
+        agentPickerLabel: 'Agent',
+        agentPickerNone: 'No agent',
+        agentPickerNoneHint: 'Default DSH mode, no custom expert',
+        agentPickerMyExperts: 'My experts',
+        agentPickerDshPresets: 'DSH presets',
+        agentPickerLoading: 'Loading agents…',
+        agentPickerEmpty: 'No agents available',
+        agentPickerLoadFailed: 'Could not load agents',
+        agentPickerSelectFailed: 'Could not change the agent',
+        agentPickerLockedNote: 'This chat has already started. Choosing another agent opens a new chat with it.',
+        agentPickerFreshNote: 'Applies to this chat until the first message.',
+        agentPickerFailedBadge: 'failed to load',
+        agentPickerDefaultBadge: 'default',
+        agentPickerPresetStandard: 'Standard mode',
+        agentPickerPresetPtc: 'PTC mode',
+        agentPickerPresetChat: 'Chat mode',
+        agentPickerPresetMinimal: 'Minimal mode',
+        agentPickerPresetCordis: 'Creator mode',
         studioCmdRegistered: 'registered',
         studioCmdUnregistered: 'not registered',
       },
@@ -325,12 +370,12 @@ window.__ModuleLoader__.load({
         studioTabSkillsHint: 'Переиспользуемые сценарии',
         studioTabCommandsHint: 'Слэш-команды',
         studioTabRulesHint: 'Постоянные правила',
-        studioTabAgentsHint: 'Пресеты специалистов',
+        studioTabAgentsHint: 'Свои эксперты',
         studioTabInstructionHint: 'Глобальные инструкции',
         studioTabSkillsDesc: 'Навык — это папка с SKILL.md, которую DSH сможет подключать в следующих сессиях.',
         studioTabCommandsDesc: 'Слэш-команды раскрываются в промпт или произносят заданный текст.',
         studioTabRulesDesc: 'Правила добавляются в промпт постоянно, пока включены.',
-        studioTabAgentsDesc: 'Пресет агента объединяет персону, набор возможностей и дополнительные пакеты плагинов.',
+        studioTabAgentsDesc: 'Создавай экспертов под задачу — архитектор, DevOps, QA — и выбирай их в селекторе агента при новом чате.',
         studioTabInstructionDesc: 'Глобальный AGENTS.md в DSH home: новые сессии читают его раньше инструкций проекта.',
         studioLoading: 'Загрузка Prompt Studio…',
         instructionHint: 'Глобальный AGENTS.md в DSH home. Новые сессии читают его раньше файлов проекта; открытая сессия сохраняет копию, с которой началась.',
@@ -414,22 +459,22 @@ window.__ModuleLoader__.load({
         studioRuleNew: 'Новое правило',
         studioRuleCount: 'правил',
         studioRuleCountOne: 'правило',
-        studioRuleHint: 'Always-apply инструкции. Хост добавляет их в системный промпт при загрузке плагина, поэтому изменение увидит новая сессия или DSH после перезапуска. Команда /rule <имя> применяет правило к текущей сессии сразу.',
+        studioRuleHint: 'Always-apply инструкции. Каждое включённое правило — отдельная секция промпта, поэтому правки, переключение и удаление применяются к следующему шагу модели без перезапуска. Размер правил не ограничен; /rule <имя> применяет правило к текущей сессии сразу.',
         studioRuleEnabled: 'Включено',
         studioRulePreview: 'Что получает модель',
         studioRuleEmpty: 'Правил пока нет. Правило — markdown-файл, текст которого добавляется в системный промпт.',
         studioRuleSaved: 'Правило сохранено',
         studioRuleDeleted: 'Правило удалено',
         studioRuleConfirmDelete: 'Удалить правило? Файл будет удалён с диска.',
-        studioAgentNew: 'Новый агент',
-        studioAgentCount: 'пресетов',
-        studioAgentCountOne: 'пресет',
-        studioAgentHint: 'Создавай своих агентов и экспертов: задай агенту роль, выбери возможности — и он зарегистрируется сразу. Определения хранятся плагином и переживают перезапуск; новые сессии смогут выбрать агента в списке пресетов.',
+        studioAgentNew: 'Новый эксперт',
+        studioAgentCount: 'экспертов',
+        studioAgentCountOne: 'эксперт',
+        studioAgentHint: 'Собери своего агента-эксперта под роль или задачу. Каждый эксперт — отдельный пресет DSH со своими инструкциями и возможностями; выбери его при создании нового чата.',
         studioAgentUnavailable: 'Сервис пресетов агентов в этой сборке недоступен, поэтому список пуст и создание невозможно.',
-        studioAgentEmpty: 'Пресеты не найдены. Запусти DSH один раз с загруженным реестром пресетов — они появятся здесь.',
+        studioAgentEmpty: 'Пресеты DSH не найдены. Запусти DSH один раз с загруженным реестром пресетов — они появятся здесь.',
         studioAgentDefaultBadge: 'по умолчанию',
         studioAgentBroken: 'сломан',
-        studioAgentManagedBadge: 'студия',
+        studioAgentManagedBadge: 'эксперт',
         studioAgentShow: 'Состав',
         studioAgentHide: 'Скрыть',
         studioAgentId: 'Id агента (kebab-case)',
@@ -447,16 +492,61 @@ window.__ModuleLoader__.load({
         studioAgentCap_instructions: 'Инструкции проекта (AGENTS.md)',
         studioAgentCap_compaction: 'Сжатие контекста',
         studioAgentExtra: 'Дополнительные плагины (для опытных), по одному имени пакета в строке',
-        studioAgentSave: 'Создать агента',
+        studioAgentSave: 'Создать эксперта',
         studioAgentSaveEdit: 'Сохранить изменения',
-        studioAgentSaved: 'Агент создан и зарегистрирован. Новые сессии смогут его выбрать.',
-        studioAgentUpdated: 'Агент обновлён и перерегистрирован.',
-        studioAgentDeleted: 'Агент удалён',
-        studioAgentFailedLoad: 'Агент сохранён, но не загрузился',
-        studioAgentLiveHint: 'Агенты регистрируются сразу; существующие сессии сохраняют свой пресет, правки применяются к сессиям, созданным позже.',
+        studioAgentSaved: 'Эксперт создан и зарегистрирован. Выбери его в селекторе агента нового чата.',
+        studioAgentUpdated: 'Эксперт обновлён и перерегистрирован.',
+        studioAgentDeleted: 'Эксперт удалён',
+        studioAgentFailedLoad: 'Эксперт сохранён, но DSH не смог его загрузить',
+        studioAgentLiveHint: 'Эксперты хранятся в storages/qols/studio/agents.json и регистрируются сразу. DSH фиксирует пресет агента после первого сообщения; уже открытому селектору может понадобиться новый чат или перезагрузка страницы, чтобы увидеть новых экспертов.',
         studioAgentCopy: 'Копировать',
         studioAgentCopied: 'Скопировано',
         studioAgentCopyComposition: 'Копировать YAML',
+        studioAgentPickerTitle: 'Как выбрать эксперта в чате',
+        studioAgentPickerHint: 'Открой новый чат и нажми чип агента в композере или на стартовом экране. Каждый эксперт появится в селекторе со своим именем и описанием; после первого сообщения DSH фиксирует выбор.',
+        studioAgentMyTitle: 'Мои эксперты',
+        studioAgentMyHint: 'Твои пресеты. Они остаются здесь, даже если DSH сообщил об ошибке загрузки, чтобы их можно было исправить.',
+        studioAgentNoExperts: 'Своих экспертов пока нет. Начни с шаблона или создай с нуля.',
+        studioAgentTemplatesTitle: 'Начать с шаблона',
+        studioAgentTemplatesHint: 'Выбери роль, затем поправь инструкции и возможности перед сохранением.',
+        studioAgentPresetsTitle: 'Пресеты DSH',
+        studioAgentPresetsHint: 'Пресеты DSH и других плагинов. Здесь они только для просмотра.',
+        studioAgentStatusReady: 'готов',
+        studioAgentStatusFailed: 'ошибка загрузки',
+        studioAgentStatusUnregistered: 'не зарегистрирован',
+        studioAgentCapsShort: 'возможностей',
+        studioAgentTemplateUse: 'Взять шаблон',
+        studioAgentLoadError: 'Ошибка загрузки',
+        studioAgentTemplate_architect: 'Архитектор',
+        studioAgentTemplateDesc_architect: 'Проектирует структуру, интерфейсы и компромиссы до написания кода.',
+        studioAgentTemplate_devops: 'DevOps',
+        studioAgentTemplateDesc_devops: 'Настраивает сборку, деплой, окружения и эксплуатацию сервисов.',
+        studioAgentTemplate_qa: 'QA',
+        studioAgentTemplateDesc_qa: 'Проверяет сценарии, ищет регрессии и пишет воспроизводимые проверки.',
+        studioAgentTemplate_codeReviewer: 'Ревьюер кода',
+        studioAgentTemplateDesc_codeReviewer: 'Просматривает изменения на корректность, риски и читаемость.',
+        studioAgentTemplate_security: 'Безопасность',
+        studioAgentTemplateDesc_security: 'Ищет уязвимости, небезопасные допущения и риски доступа.',
+        studioAgentTemplate_techWriter: 'Техписатель',
+        studioAgentTemplateDesc_techWriter: 'Пишет понятную документацию и инструкции для пользователей и разработчиков.',
+        agentPickerLabel: 'Агент',
+        agentPickerNone: 'Без агента',
+        agentPickerNoneHint: 'Обычный режим DSH без выбранного эксперта',
+        agentPickerMyExperts: 'Мои эксперты',
+        agentPickerDshPresets: 'Пресеты DSH',
+        agentPickerLoading: 'Загрузка агентов…',
+        agentPickerEmpty: 'Нет доступных агентов',
+        agentPickerLoadFailed: 'Не удалось загрузить агентов',
+        agentPickerSelectFailed: 'Не удалось сменить агента',
+        agentPickerLockedNote: 'Чат уже начат. Выбор другого агента откроет новый чат с ним.',
+        agentPickerFreshNote: 'Действует в этом чате до первого сообщения.',
+        agentPickerFailedBadge: 'ошибка загрузки',
+        agentPickerDefaultBadge: 'по умолчанию',
+        agentPickerPresetStandard: 'Стандартный режим',
+        agentPickerPresetPtc: 'Режим PTC',
+        agentPickerPresetChat: 'Режим чата',
+        agentPickerPresetMinimal: 'Минимальный режим',
+        agentPickerPresetCordis: 'Режим создателя',
         studioCmdRegistered: 'зарегистрирована',
         studioCmdUnregistered: 'не зарегистрирована',
       },
@@ -630,6 +720,22 @@ window.__ModuleLoader__.load({
       ".qols-studio-badge[data-tone=\"error\"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,transparent);color:var(--dsw-alias-state-error-primary)}",
       ".qols-studio-hint{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
       ".qols-studio-commands{display:flex;flex-direction:column;gap:12px;min-width:0}",
+      ".qols-studio-expert-tip{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:0.5px solid var(--dsw-alias-border-l2);border-left:3px solid var(--dsw-alias-state-business-primary);border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1)}",
+      ".qols-studio-expert-tip-title{font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary)}",
+      ".qols-studio-section{display:flex;flex-direction:column;gap:8px;min-width:0}",
+      ".qols-studio-section-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}",
+      ".qols-studio-section-title{font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary)}",
+      ".qols-studio-section-hint{flex:1 1 100%;margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
+      ".qols-studio-templates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}",
+      ".qols-studio-template{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px 12px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);text-align:left;font-family:var(--dsw-font-family);cursor:pointer;transition:background 120ms ease,border-color 120ms ease}",
+      ".qols-studio-template:disabled{opacity:.5;cursor:default}",
+      "@media (hover: hover){.qols-studio-template:hover:not(:disabled){border-color:var(--dsw-alias-border-l3);background:var(--dsw-alias-interactive-bg-hover)}}",
+      ".qols-studio-template:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}",
+      ".qols-studio-template-name{font:var(--dsw-font-xs-strong-13);font-family:var(--dsw-font-family);font-weight:500;line-height:18px;color:var(--dsw-alias-label-primary)}",
+      ".qols-studio-template-desc{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);line-height:17px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}",
+      ".qols-studio-template-meta{margin-top:2px;font:var(--dsw-font-xxxs-strong-11);font-family:var(--dsw-font-family);line-height:15px;color:var(--dsw-alias-label-tertiary)}",
+      ".qols-studio-id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
+      ".qols-studio-error-text{color:var(--dsw-alias-state-error-primary)}",
       ".qols-studio-actions{display:flex;align-items:center;gap:4px;flex:none}",
       ".qols-studio-confirm{font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-secondary);white-space:nowrap}",
       ".qols-studio-button{flex:none;height:32px;padding:0 12px;border:0.5px solid transparent;border-radius:var(--dsw-radius-md);background:transparent;box-shadow:inset 0 0 0 var(--dsh-hairline-width,0.5px) var(--dsw-alias-border-l3);color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);cursor:pointer;transition:background 120ms ease}",
@@ -683,6 +789,8 @@ window.__ModuleLoader__.load({
       ".qols-instruction textarea:focus{outline:none;border-color:var(--dsw-alias-state-business-primary)}",
       ".qols-instruction-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}",
       ".qols-instruction-foot .qols-studio-hint{flex:1 1 200px}",
+      "@media (max-width:760px){.qols-studio-templates{grid-template-columns:repeat(2,minmax(0,1fr))}}",
+      "@media (max-width:560px){.qols-studio-templates{grid-template-columns:minmax(0,1fr)}.qols-studio-expert-tip{padding:9px 10px}}",
       ".qols-studio-dialog{width:min(1120px,calc(100vw - 48px));height:clamp(520px,84vh,820px);max-height:calc(100vh - 48px)}",
       ".qols-studio-dialog .qols-dialog-body{padding:0;overflow:hidden;min-height:0;flex:1 1 auto;display:flex}",
       ".qols-studio-dialog-head{align-items:flex-start;gap:12px;padding:18px 14px 16px 22px;border-bottom:0.5px solid var(--dsw-alias-border-l1);flex:none}",
@@ -743,6 +851,33 @@ window.__ModuleLoader__.load({
       "@media (hover: hover){.qols-release-notes a:hover{text-decoration:underline}}",
       ".qols-release-no-notes{margin:0;font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);color:var(--dsw-alias-label-tertiary)}",
       "@media (max-width:560px){.qols-release-actions{width:100%}.qols-release-actions .qols-feature-edit{flex:1 1 auto}.qols-release-select{height:40px}.qols-release-body{padding:10px 12px}.qols-release-notes{max-height:300px;padding:10px 12px}}",
+      ".qols-agent-picker{position:relative;display:inline-flex;align-items:center;min-width:0}",
+      ".qols-agent-trigger{display:inline-flex;align-items:center;gap:5px;height:26px;max-width:210px;padding:0 6px;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary);font:var(--dsw-font-xxs-strong-12);font-family:var(--dsw-font-family);font-weight:500;cursor:pointer}",
+      ".qols-agent-trigger:hover,.qols-agent-trigger[aria-expanded=\"true\"]{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}",
+      ".qols-agent-trigger:disabled{opacity:.5;cursor:default}",
+      ".qols-agent-trigger:focus-visible{outline:var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}",
+      ".qols-agent-trigger-icon,.qols-agent-trigger-chevron{flex:none;display:inline-flex;align-items:center;justify-content:center}",
+      ".qols-agent-trigger-chevron{transition:transform .12s ease;opacity:.9}",
+      ".qols-agent-trigger[aria-expanded=\"true\"] .qols-agent-trigger-chevron{transform:rotate(180deg)}",
+      ".qols-agent-trigger-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".qols-agent-error{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--dsw-font-xxxs-11);font-family:var(--dsw-font-family);color:var(--dsw-alias-state-error-primary)}",
+      ".qols-agent-menu{position:absolute;left:0;bottom:calc(100% + 6px);z-index:80;display:flex;flex-direction:column;gap:2px;width:min(280px,calc(100vw - 16px));min-width:0;max-height:min(420px,calc(100vh - 24px));overflow-y:auto;padding:6px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-2);box-shadow:var(--dsw-elevation-prominent);box-sizing:border-box;font-family:var(--dsw-font-family)}",
+      "@supports (anchor-name:--qols-agent){.qols-agent-menu{position:fixed;left:max(8px,min(anchor(left),calc(100vw - min(280px,100vw - 16px) - 8px)));bottom:calc(anchor(top) + 6px)}}",
+      ".qols-agent-menu *{box-sizing:border-box}",
+      ".qols-agent-menu-title{padding:5px 8px 2px;font:var(--dsw-font-xxxs-11);font-family:var(--dsw-font-family);font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary)}",
+      ".qols-agent-menu-item{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;padding:5px 8px;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-12);font-family:var(--dsw-font-family);text-align:left;cursor:pointer}",
+      ".qols-agent-menu-item:hover:not(:disabled),.qols-agent-menu-item:focus-visible{background:var(--dsw-alias-interactive-bg-hover);outline:none}",
+      ".qols-agent-menu-item:focus-visible{box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l3)}",
+      ".qols-agent-menu-item[data-selected=\"true\"]{background:var(--dsw-alias-bg-layer-3)}",
+      ".qols-agent-menu-item:disabled{opacity:.55;cursor:default}",
+      ".qols-agent-menu-icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-label-secondary)}",
+      ".qols-agent-menu-copy{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}",
+      ".qols-agent-menu-name{display:flex;align-items:center;gap:6px;min-width:0;font-weight:500;overflow-wrap:anywhere}",
+      ".qols-agent-menu-hint{font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}",
+      ".qols-agent-menu-check{flex:none;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;color:var(--dsw-alias-brand-primary)}",
+      ".qols-agent-menu-badge{flex:none;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 12%,transparent);color:var(--dsw-alias-state-error-primary);font-size:10px;line-height:14px;font-weight:500}",
+      ".qols-agent-menu-note{margin:4px 4px 2px;padding:7px 8px;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-bg-layer-1);font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}",
+      "@media (max-width:560px){.qols-agent-trigger{max-width:150px}.qols-agent-menu{min-width:0}}",
       ".qols-row-glyph{display:inline-flex;align-items:center;justify-content:center}",
       "button[data-qols-row=\"true\"]{flex:none}",
       "button[data-qols-row=\"true\"][data-qols-open=\"true\"]{background-color:var(--dsw-alias-interactive-bg-hover)}",
@@ -1171,6 +1306,353 @@ window.__ModuleLoader__.load({
       )
     }
 
+    const AGENT_PRESET_KEYS = {
+      standard: 'agentPickerPresetStandard',
+      ptc: 'agentPickerPresetPtc',
+      chat: 'agentPickerPresetChat',
+      minimal: 'agentPickerPresetMinimal',
+      cordis: 'agentPickerPresetCordis',
+    }
+
+    function useNoSessions(selector) {
+      return selector({ byId: {} })
+    }
+
+    function agentMenuGlyph(kind, size) {
+      const common = {
+        width: size, height: size, viewBox: '0 0 16 16', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+      }
+      if (kind === 'check') return h('svg', common, h('path', { d: 'M3.2 8.4l3 3 6.4-7' }))
+      if (kind === 'chevron') return h('svg', common, h('path', { d: 'M4 6l4 4 4-4' }))
+      if (kind === 'none') return h('svg', common, h('circle', { cx: 8, cy: 8, r: 5.5 }), h('path', { d: 'M4.4 11.6l7.2-7.2' }))
+      if (kind === 'preset') return h('svg', common, h('path', { d: 'M8 2.2l1.5 3.5 3.8.5-2.8 2.6.7 3.8L8 10.7l-3.2 1.9.7-3.8-2.8-2.6 3.8-.5z' }))
+      return h('svg', common, h('circle', { cx: 8, cy: 5.5, r: 2.5 }), h('path', { d: 'M3 13.5c.6-2.4 2.5-3.6 5-3.6s4.4 1.2 5 3.6' }))
+    }
+
+    function agentPresetDisplayName(preset) {
+      if (preset !== null && typeof preset === 'object' && typeof preset.name === 'string' && preset.name !== '') return preset.name
+      const id = preset !== null && typeof preset === 'object' && typeof preset.id === 'string' ? preset.id : ''
+      const key = AGENT_PRESET_KEYS[id]
+      return key !== undefined ? t(key) : id
+    }
+
+    /**
+     * Composer agent selector. The built-in DSH chip hides once a chat has
+     * started, so QoLs offers its own menu in the composer row: the default
+     * "No agent" mode (DSH default preset), the user's custom experts and the
+     * remaining DSH presets. Choosing on a started chat opens a new chat with
+     * the chosen preset, matching the registry's lock after the first message.
+     */
+    function QolsAgentPicker(props) {
+      const sessionId = props !== null && typeof props === 'object' && typeof props.sessionId === 'string' ? props.sessionId : ''
+      const sessionsHook = props !== null && typeof props === 'object' && typeof props.useSessions === 'function' ? props.useSessions : useNoSessions
+      const sessionToken = sessionsHook((sessions) => {
+        if (sessions === null || typeof sessions !== 'object' || sessions.byId === null || typeof sessions.byId !== 'object') return ''
+        const session = sessions.byId[sessionId]
+        if (session === null || typeof session !== 'object') return ''
+        const values = session.projectionValues !== null && typeof session.projectionValues === 'object' ? session.projectionValues : {}
+        const preset = typeof values.agentPreset === 'string' ? values.agentPreset : ''
+        const blank = values.sessionListMetadata !== null && typeof values.sessionListMetadata === 'object' && values.sessionListMetadata.blank === true ? '1' : '0'
+        const selectable = values.agentPresetSelectable === false ? '0' : '1'
+        return preset + String.fromCharCode(1) + blank + String.fromCharCode(1) + selectable
+      })
+      let sessionPreset = ''
+      let isKnownSession = false
+      let sessionBlank = false
+      let sessionSelectable = true
+      if (typeof sessionToken === 'string' && sessionToken !== '') {
+        const parts = sessionToken.split(String.fromCharCode(1))
+        sessionPreset = parts[0] !== undefined ? parts[0] : ''
+        isKnownSession = true
+        sessionBlank = parts[1] === '1'
+        sessionSelectable = parts[2] !== '0'
+      }
+      const [data, setData] = React.useState(null)
+      const [open, setOpen] = React.useState(false)
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState('')
+      const rootRef = React.useRef(null)
+      const triggerRef = React.useRef(null)
+      const menuRef = React.useRef(null)
+
+      React.useEffect(() => {
+        let cancelled = false
+        getJson(STUDIO_AGENTS_ROUTE).then((payload) => {
+          if (cancelled) return
+          if (payload !== null && typeof payload === 'object' && payload.ok !== false) setData(payload)
+        }).catch((failure) => {
+          if (!cancelled) setError(failure !== null && typeof failure === 'object' && typeof failure.message === 'string' ? failure.message : '')
+        })
+        return () => { cancelled = true }
+      }, [])
+
+      React.useEffect(() => {
+        if (open !== true) return undefined
+        let cancelled = false
+        getJson(STUDIO_AGENTS_ROUTE).then((payload) => {
+          if (cancelled) return
+          if (payload !== null && typeof payload === 'object' && payload.ok !== false) {
+            setData(payload)
+            setError('')
+          }
+        }).catch((failure) => {
+          if (!cancelled) setError(failure !== null && typeof failure === 'object' && typeof failure.message === 'string' ? failure.message : '')
+        })
+        return () => { cancelled = true }
+      }, [open])
+
+      React.useEffect(() => {
+        if (open !== true) return undefined
+        function onPointerDown(event) {
+          const root = rootRef.current
+          if (root !== null && typeof root === 'object' && typeof root.contains === 'function' && event.target !== null && typeof event.target === 'object' && root.contains(event.target)) return
+          setOpen(false)
+        }
+        function onKeyDown(event) {
+          if (event.key !== 'Escape') return
+          event.stopPropagation()
+          setOpen(false)
+          const trigger = triggerRef.current
+          if (trigger !== null && typeof trigger === 'object' && typeof trigger.focus === 'function') trigger.focus()
+        }
+        document.addEventListener('pointerdown', onPointerDown, true)
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown, true)
+          document.removeEventListener('keydown', onKeyDown, true)
+        }
+      }, [open])
+
+      React.useEffect(() => {
+        if (open !== true) return
+        const menu = menuRef.current
+        if (menu === null || typeof menu !== 'object' || typeof menu.querySelector !== 'function') return
+        const target = menu.querySelector('[role="menuitemradio"][aria-checked="true"]:not([disabled])') || menu.querySelector('[role="menuitemradio"]:not([disabled])')
+        if (target !== null && typeof target === 'object' && typeof target.focus === 'function') {
+          try { target.focus() } catch { /* focus is best-effort */ }
+        }
+      }, [open, data])
+
+      const payload = data !== null && typeof data === 'object' ? data : null
+      const presets = payload !== null && Array.isArray(payload.presets)
+        ? payload.presets.filter((preset) => preset !== null && typeof preset === 'object' && typeof preset.id === 'string' && preset.id !== '')
+        : []
+      const managed = payload !== null && Array.isArray(payload.managed)
+        ? payload.managed.filter((agent) => agent !== null && typeof agent === 'object' && typeof agent.id === 'string' && agent.id !== '')
+        : []
+      const defaultPreset = presets.find((preset) => preset.isDefault === true)
+      const defaultId = payload !== null && typeof payload.defaultId === 'string' && payload.defaultId !== ''
+        ? payload.defaultId
+        : (defaultPreset !== undefined ? defaultPreset.id : '')
+      const defaultRow = presets.find((preset) => preset.id === defaultId)
+      const defaultBroken = defaultRow !== undefined && defaultRow.broken !== undefined && defaultRow.broken !== null && defaultRow.broken !== false ? String(defaultRow.broken || t('agentPickerFailedBadge')) : ''
+      const managedIds = new Set(managed.map((agent) => agent.id))
+      const currentId = sessionPreset !== '' ? sessionPreset : defaultId
+      const locked = isKnownSession && (sessionBlank !== true || sessionSelectable !== true)
+      const needsNewChat = locked || isKnownSession !== true
+
+      function selectionLabel(id) {
+        if (id === '' || id === defaultId) return t('agentPickerNone')
+        const agent = managed.find((entry) => entry.id === id)
+        if (agent !== undefined) return typeof agent.name === 'string' && agent.name !== '' ? agent.name : agent.id
+        const preset = presets.find((entry) => entry.id === id)
+        if (preset !== undefined) return agentPresetDisplayName(preset)
+        const key = AGENT_PRESET_KEYS[id]
+        return key !== undefined ? t(key) : id
+      }
+
+      function presetRows() {
+        return presets
+          .filter((preset) => preset.id !== defaultId && managedIds.has(preset.id) !== true)
+          .map((preset) => {
+            const broken = preset.broken !== undefined && preset.broken !== null && preset.broken !== false
+            return {
+              key: 'preset:' + preset.id,
+              kind: 'preset',
+              id: preset.id,
+              label: agentPresetDisplayName(preset),
+              hint: broken ? String(preset.broken || t('agentPickerFailedBadge')) : (typeof preset.description === 'string' && preset.description !== '' ? preset.description : ''),
+              disabled: broken,
+              badge: broken ? t('agentPickerFailedBadge') : '',
+              error: broken ? String(preset.broken || '') : '',
+              icon: 'preset',
+            }
+          })
+      }
+
+      function managedRows() {
+        return managed.map((agent) => {
+          const registration = agent.registration !== null && typeof agent.registration === 'object' ? agent.registration : null
+          const failed = registration !== null && registration.state === 'failed'
+          const errorText = failed ? (typeof registration.error === 'string' && registration.error !== '' ? registration.error : t('agentPickerFailedBadge')) : ''
+          return {
+            key: 'managed:' + agent.id,
+            kind: 'managed',
+            id: agent.id,
+            label: typeof agent.name === 'string' && agent.name !== '' ? agent.name : agent.id,
+            hint: failed ? errorText : (typeof agent.description === 'string' && agent.description !== '' ? agent.description : agent.id),
+            disabled: failed,
+            badge: failed ? t('agentPickerFailedBadge') : '',
+            error: errorText,
+            icon: 'agent',
+          }
+        })
+      }
+
+      function noneRow() {
+        const disabled = defaultId === '' || defaultBroken !== ''
+        return {
+          key: 'none',
+          kind: 'none',
+          id: defaultId,
+          label: t('agentPickerNone'),
+          hint: defaultBroken !== '' ? defaultBroken : t('agentPickerNoneHint'),
+          disabled,
+          badge: '',
+          error: defaultBroken,
+          icon: 'none',
+        }
+      }
+
+      const safeSession = sessionId.replace(/[^a-zA-Z0-9_-]/g, '-')
+      const anchorName = '--qols-agent-' + (safeSession !== '' ? safeSession : 'local')
+
+      async function choose(option) {
+        if (busy === true || option.disabled === true || option.id === '') return
+        setOpen(false)
+        setError('')
+        if (isKnownSession === true && option.id === currentId) return
+        setBusy(true)
+        try {
+          if (needsNewChat === true) {
+            if (props === null || typeof props !== 'object' || typeof props.startWith !== 'function') throw new Error(t('agentPickerSelectFailed'))
+            const result = await props.startWith(option.id)
+            if (result !== null && typeof result === 'object' && result.ok === false) throw new Error(typeof result.error === 'string' && result.error !== '' ? result.error : t('agentPickerSelectFailed'))
+          } else {
+            if (props === null || typeof props !== 'object' || typeof props.select !== 'function') throw new Error(t('agentPickerSelectFailed'))
+            const result = await props.select(option.id)
+            if (result === null || typeof result !== 'object' || result.ok !== true) throw new Error(result !== null && typeof result === 'object' && typeof result.error === 'string' && result.error !== '' ? result.error : t('agentPickerSelectFailed'))
+          }
+        } catch (failure) {
+          setError(failure !== null && typeof failure === 'object' && typeof failure.message === 'string' && failure.message !== '' ? failure.message : t('agentPickerSelectFailed'))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      function menuItem(option) {
+        const selected = option.id !== '' && option.id === currentId
+        return h('button', {
+          key: option.key,
+          type: 'button',
+          role: 'menuitemradio',
+          'aria-checked': selected ? 'true' : 'false',
+          'data-selected': selected ? 'true' : 'false',
+          'data-agent-value': option.id,
+          className: 'qols-agent-menu-item',
+          disabled: option.disabled === true,
+          title: option.error !== '' ? option.error : (option.hint !== '' ? option.hint : option.label),
+          onClick: () => { void choose(option) },
+        },
+          h('span', { className: 'qols-agent-menu-icon' }, agentMenuGlyph(option.icon, 16)),
+          h('span', { className: 'qols-agent-menu-copy' },
+            h('span', { className: 'qols-agent-menu-name' }, option.label, option.badge !== '' ? h('span', { className: 'qols-agent-menu-badge' }, option.badge) : null),
+            option.hint !== '' ? h('span', { className: 'qols-agent-menu-hint' }, option.hint) : null,
+          ),
+          h('span', { className: 'qols-agent-menu-check', 'aria-hidden': 'true' }, selected ? agentMenuGlyph('check', 14) : null),
+        )
+      }
+
+      function onMenuKeyDown(event) {
+        const menu = menuRef.current
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          setOpen(false)
+          const trigger = triggerRef.current
+          if (trigger !== null && typeof trigger === 'object' && typeof trigger.focus === 'function') trigger.focus()
+          return
+        }
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return
+        if (menu === null || typeof menu !== 'object' || typeof menu.querySelectorAll !== 'function') return
+        event.preventDefault()
+        const nodes = Array.from(menu.querySelectorAll('[role="menuitemradio"]:not([disabled])'))
+        if (nodes.length === 0) return
+        const active = typeof document !== 'undefined' ? document.activeElement : null
+        const index = nodes.indexOf(active)
+        let next = 0
+        if (event.key === 'End') next = nodes.length - 1
+        else if (event.key === 'ArrowUp') next = index <= 0 ? nodes.length - 1 : index - 1
+        else if (event.key === 'ArrowDown') next = index === -1 || index >= nodes.length - 1 ? 0 : index + 1
+        const target = nodes[next]
+        if (target !== null && typeof target === 'object' && typeof target.focus === 'function') target.focus()
+      }
+
+      function menuContent() {
+        const children = []
+        if (payload === null) {
+          children.push(h('div', { key: 'status', className: 'qols-agent-menu-note', role: 'status' }, error !== '' ? `${t('agentPickerLoadFailed')}: ${error}` : t('agentPickerLoading')))
+          return children
+        }
+        const experts = managedRows()
+        const dshPresets = presetRows()
+        children.push(menuItem(noneRow()))
+        if (experts.length > 0) {
+          children.push(h('div', { key: 'experts-title', className: 'qols-agent-menu-title', role: 'presentation' }, t('agentPickerMyExperts')))
+          for (const option of experts) children.push(menuItem(option))
+        }
+        if (dshPresets.length > 0) {
+          children.push(h('div', { key: 'presets-title', className: 'qols-agent-menu-title', role: 'presentation' }, t('agentPickerDshPresets')))
+          for (const option of dshPresets) children.push(menuItem(option))
+        }
+        if (defaultDisabled(noneRow()) && experts.length === 0 && dshPresets.length === 0) {
+          children.push(h('div', { key: 'empty', className: 'qols-agent-menu-note' }, t('agentPickerEmpty')))
+        }
+        const note = locked ? t('agentPickerLockedNote') : (isKnownSession ? t('agentPickerFreshNote') : '')
+        if (note !== '') children.push(h('div', { key: 'note', className: 'qols-agent-menu-note' }, note))
+        return children
+      }
+
+      function defaultDisabled(row) {
+        return row.disabled === true
+      }
+
+      const label = selectionLabel(currentId)
+      return h('div', { ref: rootRef, className: 'qols-agent-picker' },
+        error !== '' && open !== true ? h('span', { className: 'qols-agent-error', role: 'status', title: error }, error) : null,
+        h('button', {
+          type: 'button',
+          ref: triggerRef,
+          className: 'qols-agent-trigger',
+          style: { anchorName },
+          'aria-haspopup': 'menu',
+          'aria-expanded': open ? 'true' : 'false',
+          'aria-label': `${t('agentPickerLabel')}: ${label}`,
+          title: `${t('agentPickerLabel')}: ${label}`,
+          disabled: busy,
+          onClick: () => { setError(''); setOpen(open !== true) },
+          onKeyDown: (event) => {
+            if (event.key !== 'ArrowDown') return
+            event.preventDefault()
+            setOpen(true)
+          },
+        },
+          h('span', { className: 'qols-agent-trigger-icon' }, agentMenuGlyph('agent', 14)),
+          h('span', { className: 'qols-agent-trigger-label' }, label),
+          h('span', { className: 'qols-agent-trigger-chevron' }, agentMenuGlyph('chevron', 12)),
+        ),
+        open === true ? h('div', {
+          ref: menuRef,
+          className: 'qols-agent-menu',
+          role: 'menu',
+          'aria-label': t('agentPickerLabel'),
+          style: { positionAnchor: anchorName },
+          onKeyDown: onMenuKeyDown,
+        }, menuContent()) : null,
+      )
+    }
+
     /**
      * Live cost of the running turn, registered into the composer dock.
      *
@@ -1548,9 +2030,10 @@ window.__ModuleLoader__.load({
 
     /**
      * Rules tab state: the rule files, the exact prompt text they produce and
-     * the editor draft. The host snapshots rules into the system prompt when the
-     * plugin loads, so `preview` is what the next session will receive, while
-     * `section.mountedBytes` describes the section the running host mounted.
+     * the editor draft. The host mounts one dynamic prompt section per enabled
+     * rule and re-syncs on every change, so `preview` matches what the next
+     * assembly receives; `sections` and `section.mountedBytes` report the live
+     * mounted registrations.
      */
     function useRules(query) {
       const [data, setData] = React.useState(null)
@@ -1796,10 +2279,16 @@ window.__ModuleLoader__.load({
       React.useEffect(() => { void load() }, [load])
 
       const presets = data !== null && Array.isArray(data.presets) ? data.presets : []
-      const visible = searchFilter(presets, query, (preset) => [preset.id, preset.name, preset.description])
       const available = data !== null && data.available === true
       const managed = data !== null && Array.isArray(data.managed) ? data.managed : []
+      const templates = data !== null && Array.isArray(data.templates) ? data.templates : []
+      const managedIds = new Set(managed.map((agent) => agent.id))
+      const customPresets = presets.filter((preset) => !managedIds.has(preset.id))
+      const visibleManaged = searchFilter(managed, query, (agent) => [agent.id, agent.name, agent.description, agent.persona])
+      const visiblePresets = searchFilter(customPresets, query, (preset) => [preset.id, preset.name, preset.description])
+      const visible = visibleManaged.concat(visiblePresets)
       const managedById = new Map(managed.map((agent) => [agent.id, agent]))
+      const presetIds = new Set(presets.map((preset) => preset.id))
       const catalog = data !== null && Array.isArray(data.catalog) ? data.catalog : []
 
       function defaultCaps() {
@@ -1811,6 +2300,38 @@ window.__ModuleLoader__.load({
       function startNew() {
         setNote(null)
         setDraft({ mode: 'create', id: '', name: '', description: '', order: '', persona: '', caps: defaultCaps(), extra: '' })
+      }
+
+      function startTemplate(template) {
+        if (template === null || typeof template !== 'object') return
+        setNote(null)
+        const taken = new Set([...managed.map((agent) => agent.id), ...presets.map((preset) => preset.id)])
+        const baseId = typeof template.id === 'string' && template.id !== '' ? template.id : 'expert'
+        let id = baseId
+        let suffix = 2
+        while (taken.has(id)) {
+          id = `${baseId}-${suffix}`
+          suffix += 1
+        }
+        const caps = defaultCaps()
+        for (const key of Array.isArray(template.caps) ? template.caps : []) caps[key] = true
+        setDraft({
+          mode: 'create',
+          id,
+          name: typeof template.name === 'string' ? template.name : '',
+          description: typeof template.description === 'string' ? template.description : '',
+          order: template.order === null || template.order === undefined ? '' : String(template.order),
+          persona: typeof template.persona === 'string' ? template.persona : '',
+          caps,
+          extra: '',
+        })
+      }
+
+      function templateLabel(prefix, template, fallback) {
+        const camel = String(template.id).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase())
+        const key = prefix + camel
+        const value = t(key)
+        return typeof value === 'string' && value !== '' && value !== key ? value : (typeof fallback === 'string' ? fallback : '')
       }
 
       function startEdit(agent) {
@@ -1880,6 +2401,8 @@ window.__ModuleLoader__.load({
             throw new Error(payload !== null && typeof payload.error === 'string' ? payload.error : `HTTP ${response.status}`)
           }
           setConfirming('')
+          if (detail !== null && detail.id === id) setDetail(null)
+          if (draft !== null && draft.mode === 'edit' && draft.id === id) setDraft(null)
           setNote({ kind: 'ok', text: t('studioAgentDeleted') })
           await load()
         } catch (failure) {
@@ -1927,7 +2450,7 @@ window.__ModuleLoader__.load({
       },
         h('div', { className: 'qols-studio-form-head' },
           h('span', { className: 'qols-studio-form-title' },
-            draft.mode === 'edit' ? (t('studioEdit') + ' · ' + draft.id) : t('studioAgentNew')),
+            draft.mode === 'edit' ? (t('studioEdit') + ' · ' + draft.id) : (draft.id !== '' ? (t('studioAgentNew') + ' · ' + draft.id) : t('studioAgentNew'))),
         ),
         h('div', { className: 'qols-studio-form-grid' },
           h('label', { className: 'qols-studio-field' }, t('studioAgentId'),
@@ -2016,9 +2539,15 @@ window.__ModuleLoader__.load({
       )
 
       return {
-        presets: visible,
+        presets: visiblePresets,
+        managed: visibleManaged,
+        templates,
+        presetIds,
+        templateLabel,
         visible,
-        total: presets.length,
+        query,
+        total: managed.length + customPresets.length,
+        dshTotal: presets.length,
         available,
         managedById,
         draft,
@@ -2028,6 +2557,7 @@ window.__ModuleLoader__.load({
         confirming,
         setConfirming,
         startNew,
+        startTemplate,
         startEdit,
         save,
         remove,
@@ -2040,67 +2570,169 @@ window.__ModuleLoader__.load({
 
     /** Agents tab body: live expert creation, the composed roster, compositions. */
     function AgentsView(state) {
+      const searchText = typeof state.query === 'string' ? state.query.trim() : ''
+      const searching = searchText !== ''
+
+      function detailBlock(id) {
+        if (state.detail === null || state.detail.id !== id || state.detail.content === '') return null
+        return h('div', { className: 'qols-studio-detail' },
+          h('pre', { className: 'qols-studio-preview' }, state.detail.content),
+          h('div', { className: 'qols-studio-actions' },
+            h('button', {
+              type: 'button',
+              className: 'qols-studio-button',
+              onClick: () => { void state.copyComposition() },
+            }, t('studioAgentCopyComposition')),
+          ),
+        )
+      }
+
+      function compositionButton(id) {
+        return h('button', {
+          type: 'button',
+          className: 'qols-studio-button',
+          disabled: state.busy,
+          onClick: () => { void state.showPreset(id) },
+        }, state.detail !== null && state.detail.id === id ? t('studioAgentHide') : t('studioAgentShow'))
+      }
+
+      function sectionHead(title, hint, count) {
+        return h('div', { className: 'qols-studio-section-head' },
+          h('span', { className: 'qols-studio-section-title' }, title),
+          typeof count === 'string' && count !== ''
+            ? h('span', { className: 'qols-studio-count' }, count)
+            : null,
+          h('span', { className: 'qols-studio-section-hint' }, hint),
+        )
+      }
+
+      const managedRows = state.managed.map((agent) => {
+        const registration = agent.registration !== null && typeof agent.registration === 'object' ? agent.registration : {}
+        const registrationState = registration.state === 'registered'
+          ? 'registered'
+          : (registration.state === 'failed' ? 'failed' : 'unregistered')
+        const editing = state.draft !== null && state.draft.mode === 'edit' && state.draft.id === agent.id
+        const title = typeof agent.name === 'string' && agent.name !== '' ? agent.name : agent.id
+        const summary = typeof agent.description === 'string' && agent.description !== ''
+          ? agent.description
+          : (typeof agent.persona === 'string' ? agent.persona : '')
+        const failure = registrationState === 'failed' && typeof registration.error === 'string' && registration.error !== ''
+          ? registration.error
+          : ''
+        return h('div', { key: agent.id, className: 'qols-studio-item' },
+          h('div', { className: 'qols-studio-row', 'data-editing': editing ? 'true' : 'false' },
+            h('div', { className: 'qols-studio-main' },
+              h('div', { className: 'qols-studio-line' },
+                h('span', { className: 'qols-studio-name' }, title),
+                title !== agent.id ? h('span', { className: 'qols-studio-id' }, agent.id) : null,
+                h('span', {
+                  className: 'qols-studio-badge',
+                  'data-source': registrationState === 'registered' ? 'registered' : 'unregistered',
+                  title: failure !== '' ? failure : undefined,
+                }, t(registrationState === 'registered'
+                  ? 'studioAgentStatusReady'
+                  : (registrationState === 'failed' ? 'studioAgentStatusFailed' : 'studioAgentStatusUnregistered'))),
+              ),
+              summary !== '' ? h('span', { className: 'qols-studio-desc' }, summary) : null,
+              failure !== '' ? h('span', { className: 'qols-studio-hint qols-studio-error-text' }, t('studioAgentLoadError') + ': ' + failure) : null,
+            ),
+            h('span', { className: 'qols-studio-actions' },
+              state.presetIds.has(agent.id) ? compositionButton(agent.id) : null,
+              h(RowActions, {
+                busy: state.busy,
+                confirming: state.confirming === agent.id,
+                onAsk: () => state.setConfirming(agent.id),
+                onCancel: () => state.setConfirming(''),
+                onDelete: () => { void state.remove(agent.id) },
+                onEdit: () => state.startEdit(agent),
+              }),
+            ),
+            editing ? state.form : null,
+          ),
+          detailBlock(agent.id),
+        )
+      })
+
+      const presetRows = state.presets.map((preset) => h('div', { key: preset.id, className: 'qols-studio-item' },
+        h('div', { className: 'qols-studio-row' },
+          h('div', { className: 'qols-studio-main' },
+            h('div', { className: 'qols-studio-line' },
+              h('span', { className: 'qols-studio-name' }, preset.id),
+              preset.isDefault === true
+                ? h('span', { className: 'qols-studio-badge', 'data-source': 'registered' }, t('studioAgentDefaultBadge'))
+                : null,
+              preset.broken !== null && preset.broken !== undefined
+                ? h('span', { className: 'qols-studio-badge', 'data-source': 'unregistered', title: preset.broken }, t('studioAgentBroken'))
+                : null,
+            ),
+            h('span', { className: 'qols-studio-desc' }, preset.description ?? preset.name ?? ''),
+          ),
+          h('span', { className: 'qols-studio-actions' }, compositionButton(preset.id)),
+        ),
+        detailBlock(preset.id),
+      ))
+
+      const templateCards = state.draft === null && !searching && state.templates.length > 0
+        ? h('div', { className: 'qols-studio-section' },
+          sectionHead(t('studioAgentTemplatesTitle'), t('studioAgentTemplatesHint'), ''),
+          h('div', { className: 'qols-studio-templates' }, state.templates.map((template) => h('button', {
+            key: template.id,
+            type: 'button',
+            className: 'qols-studio-template',
+            disabled: state.busy,
+            onClick: () => state.startTemplate(template),
+          },
+            h('span', { className: 'qols-studio-template-name' }, state.templateLabel('studioAgentTemplate_', template, template.name)),
+            h('span', { className: 'qols-studio-template-desc' }, state.templateLabel('studioAgentTemplateDesc_', template, template.description)),
+            h('span', { className: 'qols-studio-template-meta' },
+              t('studioAgentTemplateUse') + ' · ' + (Array.isArray(template.caps) ? template.caps.length : 0) + ' ' + t('studioAgentCapsShort')),
+          ))),
+        )
+        : null
+
+      const managedSection = (state.draft === null || state.draft.mode !== 'edit') && (!searching || state.managed.length > 0)
+        ? h('div', { className: 'qols-studio-section' },
+          sectionHead(
+            t('studioAgentMyTitle'),
+            t('studioAgentMyHint'),
+            state.managed.length + ' ' + t(state.managed.length === 1 ? 'studioAgentCountOne' : 'studioAgentCount'),
+          ),
+          state.managed.length === 0
+            ? (searching
+              ? null
+              : h(StudioEmpty, { icon: 'agents', text: t('studioAgentNoExperts') }))
+            : h('div', { className: 'qols-studio-list' }, managedRows),
+        )
+        : null
+
+      const presetsSection = !searching || state.presets.length > 0
+        ? h('div', { className: 'qols-studio-section' },
+          sectionHead(t('studioAgentPresetsTitle'), t('studioAgentPresetsHint'), ''),
+          state.presets.length === 0
+            ? h(StudioEmpty, { icon: 'agents', text: t('studioAgentEmpty') })
+            : h('div', { className: 'qols-studio-list' }, presetRows),
+        )
+        : null
+
+      const noMatches = searching && state.visible.length === 0
+        ? h(StudioEmpty, { icon: 'agents', text: t('studioNoMatches') })
+        : null
+
       return h('div', { className: 'qols-studio-commands' },
         h('div', { className: 'qols-studio-hint' }, t('studioAgentHint')),
+        h('div', { className: 'qols-studio-expert-tip' },
+          h('div', { className: 'qols-studio-expert-tip-title' }, t('studioAgentPickerTitle')),
+          h('div', { className: 'qols-studio-hint' }, t('studioAgentPickerHint')),
+        ),
         state.available !== true ? h('div', { className: 'qols-studio-roots' }, t('studioAgentUnavailable')) : null,
         state.note !== null ? h('div', {
           className: (state.note.kind === 'ok' ? 'qols-dialog-ok' : 'qols-dialog-error') + ' qols-studio-note',
         }, state.note.text) : null,
-        state.form,
-        state.presets.length === 0
-          ? h(StudioEmpty, { icon: 'agents', text: state.total === 0 ? t('studioAgentEmpty') : t('studioNoMatches') })
-          : h('div', { className: 'qols-studio-list' }, state.presets.map((preset) => {
-            const agent = state.managedById.get(preset.id) ?? null
-            return h('div', { key: preset.id, className: 'qols-studio-item' },
-              h('div', { className: 'qols-studio-row' },
-                h('div', { className: 'qols-studio-main' },
-                  h('div', { className: 'qols-studio-line' },
-                    h('span', { className: 'qols-studio-name' }, preset.id),
-                    preset.isDefault === true
-                      ? h('span', { className: 'qols-studio-badge', 'data-source': 'registered' }, t('studioAgentDefaultBadge'))
-                      : null,
-                    preset.broken !== null && preset.broken !== undefined
-                      ? h('span', { className: 'qols-studio-badge', 'data-source': 'unregistered', title: preset.broken }, t('studioAgentBroken'))
-                      : null,
-                    agent !== null
-                      ? h('span', { className: 'qols-studio-badge', 'data-source': 'registered' }, t('studioAgentManagedBadge'))
-                      : null,
-                  ),
-                  h('span', { className: 'qols-studio-desc' }, preset.description ?? preset.name ?? ''),
-                ),
-                h('span', { className: 'qols-studio-actions' },
-                  h('button', {
-                    type: 'button',
-                    className: 'qols-studio-button',
-                    disabled: state.busy,
-                    onClick: () => { void state.showPreset(preset.id) },
-                  }, state.detail !== null && state.detail.id === preset.id ? t('studioAgentHide') : t('studioAgentShow')),
-                  agent !== null
-                    ? h(RowActions, {
-                      busy: state.busy,
-                      confirming: state.confirming === preset.id,
-                      onAsk: () => state.setConfirming(preset.id),
-                      onCancel: () => state.setConfirming(''),
-                      onDelete: () => { void state.remove(preset.id) },
-                      onEdit: () => state.startEdit(agent),
-                    })
-                    : null,
-                ),
-              ),
-              state.detail !== null && state.detail.id === preset.id && state.detail.content !== ''
-                ? h('div', { className: 'qols-studio-detail' },
-                  h('pre', { className: 'qols-studio-preview' }, state.detail.content),
-                  h('div', { className: 'qols-studio-actions' },
-                    h('button', {
-                      type: 'button',
-                      className: 'qols-studio-button',
-                      onClick: () => { void state.copyComposition() },
-                    }, t('studioAgentCopyComposition')),
-                  ),
-                )
-                : null,
-            )
-          })),
+        state.draft !== null && state.draft.mode === 'create' ? state.form : null,
+        noMatches,
+        state.available === true && noMatches === null ? templateCards : null,
+        state.available === true && noMatches === null ? managedSection : null,
+        state.available === true && noMatches === null ? presetsSection : null,
         h('div', { className: 'qols-studio-hint' }, t('studioAgentLiveHint')),
       )
     }
@@ -2244,7 +2876,7 @@ window.__ModuleLoader__.load({
      * Studio: the skills editor and the commands tab. The host lists both roots
      * and their skills; saving posts the definition back and the next session
      * loads the file. Commands are registered into the harness right away.
-     * Rules reach the prompt on the next session, presets are patch entries.
+     * Rules are mounted as live per-rule prompt sections, presets are patch entries.
      */
     function StudioPanel(props) {
       const inDialog = props !== null && typeof props === 'object' && props.inDialog === true
@@ -3642,6 +4274,54 @@ window.__ModuleLoader__.load({
 
       // Version lookup is manual: the Liked plugins tab has a "Check for
       // updates" button. Do not spend a request on every page session.
+
+      // Agent selector for the chat composer. The built-in DSH preset chip hides
+      // once a chat has started, so QoLs keeps its own menu visible: "No agent"
+      // selects the default DSH preset, custom experts and DSH presets follow.
+      // A started chat cannot switch presets in place, so choosing there opens
+      // a new chat with the chosen preset (clearPreviousDraft stays false).
+      try {
+        ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+          name: 'conversation.input.left',
+          id: 'qols-agent-picker',
+          order: 40,
+          label: () => t('agentPickerLabel'),
+          inject: (sessionId) => ({
+            select: async (id) => {
+              try {
+                const remote = typeof ctx.get === 'function' ? ctx.get('remote') : ctx.remote
+                const service = remote !== null && typeof remote === 'object' ? remote.agentPresets : null
+                if (service === null || typeof service !== 'object' || typeof service.select !== 'function') {
+                  return { ok: false, error: t('agentPickerSelectFailed') }
+                }
+                const result = await service.select(sessionId, id)
+                if (result !== null && typeof result === 'object' && result.ok === true) return { ok: true, value: result.value }
+                const failure = result !== null && typeof result === 'object' && result.error !== null && typeof result.error === 'object' ? result.error : null
+                const message = failure !== null && typeof failure.message === 'string' && failure.message !== '' ? failure.message : t('agentPickerSelectFailed')
+                return { ok: false, error: message, code: failure !== null && typeof failure.code === 'string' ? failure.code : undefined }
+              } catch (failure) {
+                const message = failure !== null && typeof failure === 'object' && typeof failure.message === 'string' && failure.message !== '' ? failure.message : t('agentPickerSelectFailed')
+                return { ok: false, error: message }
+              }
+            },
+            startWith: async (id) => {
+              try {
+                const workspace = typeof ctx.get === 'function' ? ctx.get('uiWorkspace') : ctx.uiWorkspace
+                if (workspace === null || typeof workspace !== 'object' || typeof workspace.startSession !== 'function') {
+                  return { ok: false, error: t('agentPickerSelectFailed') }
+                }
+                await workspace.startSession(undefined, { agentPreset: id, clearPreviousDraft: false })
+                return { ok: true }
+              } catch (failure) {
+                const message = failure !== null && typeof failure === 'object' && typeof failure.message === 'string' && failure.message !== '' ? failure.message : t('agentPickerSelectFailed')
+                return { ok: false, error: message }
+              }
+            },
+          }),
+        }, QolsAgentPicker))
+      } catch (error) {
+        console.error('[qols] agent picker failed', error)
+      }
 
       // The live cost sits in the composer tool row, directly under the running
       // status line: the chat flow renders "Deep diving for …" from shipped code
